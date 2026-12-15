@@ -68,5 +68,5 @@ TO description
 • Pause between dots and dashes of the same letter: a silence of 1 unit.
 • Pause between different letters: a silence of 3 units.
 • Pause between words: a silence of 7 units.
-• Tone: approximately 400–1000 Hz.
-
+• Tone: approximately 600–700 Hz.
+• Speed: (UNIT_MS) 100 msec

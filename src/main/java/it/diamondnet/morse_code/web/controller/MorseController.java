@@ -1,7 +1,7 @@
 package it.diamondnet.morse_code.web.controller;
 
 import it.diamondnet.morse_code.core.DecodeResult;
-import it.diamondnet.morse_code.core.MorseService;
+import it.diamondnet.morse_code.core.service.MorseService;
 import it.diamondnet.morse_code.web.dto.DecodeRequest;
 import it.diamondnet.morse_code.web.dto.DecodeResponse;
 import it.diamondnet.morse_code.web.dto.EncodeRequest;

@@ -1,6 +1,7 @@
 package it.diamondnet.morse_code.web.exception;
 
-import it.diamondnet.morse_code.core.MorseException;
+import it.diamondnet.morse_code.core.exception.MorseException;
+import it.diamondnet.morse_code.core.service.MorseService;
 import it.diamondnet.morse_code.web.dto.ApiError;
 import java.time.LocalDateTime;
 import java.util.stream.Collectors;
@@ -18,7 +19,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 public class GlobalExceptionHandler {
 
     /**
-     * Handles domain errors raised by {@link it.diamondnet.morse_code.core.MorseService}.
+     * Handles domain errors raised by {@link MorseService}.
      *
      * @param ex the domain error
      * @return the error mapped to its status

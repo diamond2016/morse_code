@@ -1,4 +1,4 @@
-package it.diamondnet.morse_code.core;
+package it.diamondnet.morse_code.core.exception;
 
 import org.springframework.http.HttpStatus;
 

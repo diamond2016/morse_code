@@ -1,8 +1,12 @@
-package it.diamondnet.morse_code.core;
+package it.diamondnet.morse_code.core.service;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+
+import it.diamondnet.morse_code.core.DecodeResult;
+import it.diamondnet.morse_code.core.MorseDictionary;
+import it.diamondnet.morse_code.core.exception.MorseException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
