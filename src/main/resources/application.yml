@@ -1,0 +1,12 @@
+server:
+  port: 8080
+
+springdoc:
+  swagger-ui:
+    # Swagger UI exposed at /swagger-ui.html and docs at /v3/api-docs
+    path: /swagger-ui.html
+
+logging:
+  level:
+    # Temporary DEBUG logging; revert to INFO before production.
+    root: DEBUG

@@ -96,27 +96,34 @@
                 </configuration>
             </plugin>
 
-            <!-- Checkstyle runs at the end of the build (verify phase) so it does
-                 not block `mvn test` / `mvn package` during development. -->
+            <!--  checkstyle  -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-checkstyle-plugin</artifactId>
                 <version>3.6.0</version>
                 <configuration>
-                    <configFile>${project.basedir}/checkstyle/checkstyle.xml</configFile>
-                    <encoding>UTF-8</encoding>
-                    <!-- severity is "warning" in checkstyle.xml: report only, do not break the build yet -->
-                    <failOnViolation>false</failOnViolation>
-                    <logViolationsTo>true</logViolationsTo>
+                    <configLocation>checkstyle/checkstyle.xml</configLocation>
+                    <!--  Set to true once all violations are fixed  -->
+                    <failsOnError>false</failsOnError>
+                    <consoleOutput>true</consoleOutput>
+                    <includeTestSourceDirectory>true</includeTestSourceDirectory>
                 </configuration>
                 <executions>
                     <execution>
+                        <id>checkstyle-verify</id>
+                        <phase>verify</phase>
                         <goals>
                             <goal>check</goal>
                         </goals>
-                        <phase>verify</phase>
                     </execution>
                 </executions>
+                <dependencies>
+                    <dependency>
+                        <groupId>com.puppycrawl.tools</groupId>
+                        <artifactId>checkstyle</artifactId>
+                        <version>14.3.0</version>
+                    </dependency>
+                </dependencies>
             </plugin>
         </plugins>
     </build>
