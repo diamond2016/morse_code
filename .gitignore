@@ -1,0 +1,68 @@
+# Maven / Java build output
+target/
+*.class
+*.jar
+*.war
+*.ear
+
+# Java generated sources
+/generated
+/spring-boot-repackage
+
+# IDE - IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+*.mla
+*.out
+
+# IDE - VS Code
+.vscode/
+*.vsix
+
+# IDE - Eclipse
+.classpath
+.project
+.settings/
+.bin
+/.metadata
+
+# IDE - NetBeans
+/dist
+/nbproject/private/
+/nbbuild/
+/.nb-gradle/
+/build/
+/dist/
+/war/
+
+# IDE - Spring Tools (STS)
+.springsource
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs and temp
+*.log
+*.tmp
+*.swp
+*~
+
+# Frontend (Vue 3 + TypeScript, monorepo in frontend/)
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/.nuke/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnp.*
+
+# Local environment / secrets
+.env
+.env.local
+application-secret.properties

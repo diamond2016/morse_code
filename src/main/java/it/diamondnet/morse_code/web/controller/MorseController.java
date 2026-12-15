@@ -1,0 +1,62 @@
+package it.diamondnet.morse_code.web.controller;
+
+import it.diamondnet.morse_code.core.DecodeResult;
+import it.diamondnet.morse_code.core.MorseService;
+import it.diamondnet.morse_code.web.dto.DecodeRequest;
+import it.diamondnet.morse_code.web.dto.DecodeResponse;
+import it.diamondnet.morse_code.web.dto.EncodeRequest;
+import it.diamondnet.morse_code.web.dto.EncodeResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * REST endpoints exposing the Morse encoder/decoder.
+ */
+@RestController
+@RequestMapping("/api")
+public class MorseController {
+
+    private final MorseService morseService;
+
+    /**
+     * @param morseService the encode/decode service
+     */
+    public MorseController(MorseService morseService) {
+        this.morseService = morseService;
+    }
+
+    /**
+     * Encodes plain text into Morse code.
+     *
+     * @param request the text to encode
+     * @return the Morse representation
+     */
+    @PostMapping("/encode")
+    @Operation(summary = "Encode text to Morse code")
+    @ApiResponse(responseCode = "200", description = "The Morse code", content = @Content(schema = @Schema(implementation = EncodeResponse.class)))
+    public EncodeResponse encode(@Valid @RequestBody EncodeRequest request) {
+        String morse = morseService.encode(request.getText());
+        return new EncodeResponse(morse);
+    }
+
+    /**
+     * Decodes Morse code back into plain text.
+     *
+     * @param request the Morse code to decode
+     * @return the decoded text and any skipped tokens
+     */
+    @PostMapping("/decode")
+    @Operation(summary = "Decode Morse code to text")
+    @ApiResponse(responseCode = "200", description = "The decoded text", content = @Content(schema = @Schema(implementation = DecodeResponse.class)))
+    public DecodeResponse decode(@Valid @RequestBody DecodeRequest request) {
+        DecodeResult result = morseService.decode(request.getMorse());
+        return new DecodeResponse(result.text(), result.skippedTokens());
+    }
+}

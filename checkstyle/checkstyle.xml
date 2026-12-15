@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE module PUBLIC
+        "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+        "https://checkstyle.org/dtds/configuration_1_3.dtd">
+
+<!--
+    Checkstyle configuration (light/starter profile)
+
+    Philosophy:
+      • Catch real bugs and enforce a consistent style.
+      • Avoid rules that are noisy for Spring-annotated code (DesignForExtension,
+        VisibilityModifier, HideUtilityClassConstructor) – add those later.
+      • Build is NOT broken on violations (failsOnError=false in pom.xml) so the
+        team can iterate without disruption. Flip that flag when fully aligned.
+
+    Indentation : 4 spaces (no tabs)
+    Line length  : 160 characters
+    Checkstyle   : 14.3.0
+-->
+<module name="Checker">
+
+    <!-- ===== File-level checks ===== -->
+    <property name="charset" value="UTF-8"/>
+    <property name="severity" value="warning"/>
+    <property name="fileExtensions" value="java"/>
+
+    <!-- Every file must end with a newline -->
+    <module name="NewlineAtEndOfFile">
+        <property name="lineSeparator" value="lf"/>
+    </module>
+
+    <!-- No tab characters allowed – use 4 spaces -->
+    <module name="FileTabCharacter">
+        <property name="eachLine" value="true"/>
+    </module>
+
+    <!-- Lines must not exceed 160 characters -->
+    <module name="LineLength">
+        <property name="max" value="160"/>
+        <!-- Ignore lines that are a single import or a comment with a long URL -->
+        <property name="ignorePattern" value="^(import |.*//.*https?://)"/>
+    </module>
+
+    <!-- ===== TreeWalker checks (AST-based) ===== -->
+    <module name="TreeWalker">
+
+        <!-- ─── Imports ─── -->
+        <module name="UnusedImports"/>
+        <module name="RedundantImport"/>
+        <module name="IllegalImport">
+            <!-- Block sun.* and com.sun.* internal APIs -->
+            <property name="illegalPkgs" value="sun, com.sun"/>
+        </module>
+        <module name="ImportOrder">
+            <property name="ordered" value="true"/>
+            <property name="separated" value="false"/>
+            <property name="option" value="above"/>
+            <property name="sortStaticImportsAlphabetically" value="true"/>
+        </module>
+
+        <!-- ─── Naming conventions ─── -->
+        <module name="TypeName"/>
+        <module name="ConstantName"/>
+        <module name="LocalVariableName"/>
+        <module name="ParameterName"/>
+        <module name="MethodName"/>
+        <module name="PackageName">
+            <property name="format" value="^[a-z]+(\.[a-z][a-z0-9_]*)*$"/>
+        </module>
+
+        <!-- ─── Whitespace ─── -->
+        <module name="WhitespaceAround">
+            <!-- Allow empty bodies for records / anonymous classes -->
+            <property name="allowEmptyConstructors" value="true"/>
+            <property name="allowEmptyMethods" value="true"/>
+            <property name="allowEmptyTypes" value="true"/>
+            <property name="allowEmptyLambdas" value="true"/>
+        </module>
+        <module name="NoWhitespaceAfter"/>
+        <module name="GenericWhitespace"/>
+        <module name="EmptyLineSeparator">
+            <property name="allowNoEmptyLineBetweenFields" value="true"/>
+            <property name="allowMultipleEmptyLines" value="false"/>
+            <property name="allowMultipleEmptyLinesInsideClassMembers" value="false"/>
+        </module>
+        <module name="OperatorWrap"/>
+        <module name="ParenPad"/>
+
+        <!-- ─── Indentation ─── -->
+        <module name="Indentation">
+            <property name="basicOffset" value="4"/>
+            <property name="braceAdjustment" value="0"/>
+            <property name="caseIndent" value="4"/>
+            <property name="throwsIndent" value="4"/>
+            <property name="arrayInitIndent" value="4"/>
+            <property name="lineWrappingIndentation" value="8"/>
+        </module>
+
+        <!-- ─── Blocks / structure ─── -->
+        <module name="NeedBraces"/>
+        <module name="LeftCurly"/>
+        <module name="RightCurly"/>
+        <module name="EmptyBlock">
+            <property name="option" value="text"/>
+            <property name="tokens" value="LITERAL_TRY, LITERAL_FINALLY, LITERAL_IF,
+                                            LITERAL_ELSE, LITERAL_SWITCH"/>
+        </module>
+        <module name="OneStatementPerLine"/>
+        <module name="MultipleVariableDeclarations"/>
+
+        <!-- ─── Coding practices ─── -->
+        <module name="EqualsHashCode"/>
+        <module name="SimplifyBooleanExpression"/>
+        <module name="SimplifyBooleanReturn"/>
+        <module name="StringLiteralEquality"/>
+        <module name="NoFinalizer"/>
+        <module name="MissingSwitchDefault"/>
+        <module name="FallThrough"/>
+        <module name="MagicNumber">
+            <!-- Allow common magic numbers in annotations and field initializers -->
+            <property name="ignoreNumbers" value="-1, 0, 1, 2"/>
+            <property name="ignoreAnnotation" value="true"/>
+            <property name="ignoreHashCodeMethod" value="true"/>
+            <property name="ignoreFieldDeclaration" value="true"/>
+        </module>
+
+        <!-- ─── Javadoc ─── -->
+        <!-- Require Javadoc on all public methods except simple getters/setters -->
+        <module name="MissingJavadocMethod">
+            <property name="scope" value="public"/>
+            <property name="allowMissingPropertyJavadoc" value="true"/>
+            <!-- Skip Spring/JUnit/Lombok annotations -->
+            <property name="ignoreMethodNamesRegex" value="^(main|equals|hashCode|toString)$"/>
+        </module>
+        <module name="MissingJavadocType">
+            <property name="scope" value="public"/>
+            <!-- Records and enums in domain.valueobject already have class-level Javadoc -->
+        </module>
+        <module name="JavadocMethod">
+            <property name="validateThrows" value="false"/>
+            <property name="allowMissingParamTags" value="true"/>
+            <property name="allowMissingReturnTag" value="true"/>
+        </module>
+
+        <!-- ─── Miscellaneous ─── -->
+        <module name="UpperEll"/>
+        <module name="ArrayTypeStyle"/>
+        <module name="ModifierOrder"/>
+        <module name="TrailingComment"/>
+
+    </module>
+
+</module>
