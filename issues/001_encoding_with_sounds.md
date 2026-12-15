@@ -52,7 +52,7 @@ receives the string to translate in Morse
 
 ### RULES
 
-the translate creates chunkc of audio using this rules:
+the translate creates chunks of audio using this rules:
 
 • Dot (·): a short sound, lasting 1 unit of time.
 • Dash (-): a long sound, equal to 3 units of time (three times the duration of a dot).

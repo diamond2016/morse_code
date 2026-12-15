@@ -66,3 +66,7 @@ pnpm-debug.log*
 .env
 .env.local
 application-secret.properties
+
+# Generated Morse sound clips (source assets + Python generator in the project-root
+# sounds/ folder). Runtime copies live on the classpath at src/main/resources/sounds/.
+sounds/
