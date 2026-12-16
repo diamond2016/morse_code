@@ -60,8 +60,8 @@ public class AudioMixerImpl implements AudioMixer {
     /** {@code audioFormat} field of a PCM {@code fmt} chunk. */
     private static final short WAV_FORMAT_PCM = 1;
 
-    /** Bit rate of the output MP3, in kbps. */
-    private static final int MP3_BIT_RATE = 192;
+    /** Bit rate of the output MP3, in bits per second. */
+    private static final int MP3_BIT_RATE = 192_000;
 
     /** Length in bytes of a WAV chunk identifier (for example {@code data}). */
     private static final int CHUNK_ID_LENGTH = 4;
@@ -82,15 +82,15 @@ public class AudioMixerImpl implements AudioMixer {
     public byte[] mix(List<SoundClip> sequence) {
         int totalSamples = 0;
         int[] offsets = new int[sequence.size()];
+        short[][] decodedClips = new short[sequence.size()][];
         for (int index = 0; index < sequence.size(); index++) {
-            SoundClip clip = sequence.get(index);
             offsets[index] = totalSamples;
-            totalSamples += decodePcm(clip).length;
+            decodedClips[index] = decodePcm(sequence.get(index));
+            totalSamples += decodedClips[index].length;
         }
         short[] combined = new short[totalSamples];
         for (int index = 0; index < sequence.size(); index++) {
-            SoundClip clip = sequence.get(index);
-            short[] pcm = decodePcm(clip);
+            short[] pcm = decodedClips[index];
             System.arraycopy(pcm, 0, combined, offsets[index], pcm.length);
         }
         File wav = null;
