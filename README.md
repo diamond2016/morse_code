@@ -1,10 +1,146 @@
-## Text to Morse Code Converter
+# Morse Code Converter
 
-# Use
-* /api/encode {"text": test) encodes test in morse code
-* /api/decode ("morse": ".- -..."): decodes morse into text
+A Spring Boot backend that encodes plain text into Morse code and decodes Morse
+code back into text, plus an endpoint that renders text as playable Morse audio
+(an MP3 stream built from pre-recorded sound clips).
 
-# Design
-The morse code is contained in a dictionary of JSON data, { code, value }. 
-All text is converted to upper case, multiple spaces are reduced to one. 
-The "brief pause" in morse is one char, the long pause between words is four chars (tab in spaces)
+The backend is a port of an original Python project and follows the ITU Morse
+timing rules.
+
+## Features
+
+- **Text → Morse** — encode text to Morse code.
+- **Morse → Text** — decode Morse code, reporting any tokens it cannot map.
+- **Text → Audio** — encode text to a raw MP3 stream using the standard Morse
+  timing (dot, dash, and the symbol / letter / word pauses).
+- **Complete dictionary** — the full ITU table (A–Z, 0–9 and the symbols
+  `+ - = ( ) ' ! , . / : ; ? @`) loaded once from `morse.json`.
+- **OpenAPI / Swagger UI** — interactive docs at `/swagger-ui.html`.
+
+## Technology
+
+| Layer | Technology |
+|---|---|
+| Runtime | Java 25, Spring Boot 4.2 |
+| HTTP | Spring Web |
+| Documentation | Springdoc OpenAPI / Swagger UI |
+| Build | Maven (Checkstyle, Lombok) |
+| Frontend | Vue 3 + TypeScript + Tailwind CSS 4 (planned — see [Frontend](#frontend)) |
+
+## API
+
+All endpoints accept and return JSON (except `encode-sound`, which returns a raw
+MP3 byte stream).
+
+| Method | Path | Description |
+|---|---|---|
+| POST | `/api/encode` | Encode text into Morse code. |
+| POST | `/api/decode` | Decode Morse code into text. |
+| POST | `/api/encode-sound` | Encode text into a raw MP3 byte stream (`Content-Type: audio/mpeg`). |
+
+### Encode
+
+```bash
+curl -s -X POST http://localhost:8080/api/encode \
+  -H "Content-Type: application/json" -d '{"text":"HI"}'
+# {"morse":".... .."}
+```
+
+The request body is `{"text": "..."}`; the response is `{"morse": "..."}`.
+Text is upper-cased, whitespace runs are collapsed to a single space, and
+characters absent from the dictionary are skipped.
+
+### Decode
+
+```bash
+curl -s -X POST http://localhost:8080/api/decode \
+  -H "Content-Type: application/json" -d '{"morse":".. -"}'
+# {"text":"IE","skippedTokens":[]}
+```
+
+The request body is `{"morse": "..."}`; the response is
+`{"text": "...", "skippedTokens": [...]}`. Words are split on runs of four or
+more spaces; unrecognised tokens are returned in `skippedTokens`.
+
+### Encode to audio (MP3)
+
+```bash
+curl -s -X POST http://localhost:8080/api/encode-sound \
+  -H "Content-Type: application/json" -d '{"text":"HI"}' -o hi.mp3
+```
+
+The response is the MP3 bytes with `Content-Type: audio/mpeg`. Input that is
+`null`, blank, or contains no encodable characters is rejected with `400
+Bad Request` rather than an empty stream.
+
+### Errors
+
+Invalid input returns `400 Bad Request` with a JSON body describing the problem
+(for example `{"text": "text is required"}`).
+
+## Morse timing rules
+
+| Element | Duration |
+|---|---|
+| Dot (`·`) | 1 unit |
+| Dash (`─`) | 3 units |
+| Pause within a letter (between symbols) | 1 unit |
+| Pause between letters | 3 units |
+| Pause between words | 7 units |
+| Tone | ~600–700 Hz |
+| Unit length (`UNIT_MS`) | 100 ms |
+
+## Project layout
+
+```
+morse-code/
+├── src/main/java/it/diamondnet/morse_code/
+│   ├── MorseCodeApplication.java        # Spring Boot entry point
+│   ├── core/                            # Dictionary, services, domain
+│   │   ├── MorseDictionary.java         # Loads morse.json once (insertion-ordered)
+│   │   ├── service/                     # MorseService, MorseSoundService
+│   │   └── audio/                       # SoundClips, MorseSoundEncoder
+│   └── web/
+│       ├── controller/                  # MorseController (REST endpoints)
+│       ├── dto/                         # Request/response records
+│       └── exception/                   # Global error handling
+├── src/main/resources/
+│   ├── application.yml                  # Server port, Swagger UI, logging
+│   ├── morse.json                       # Morse table (source of truth)
+│   └── sounds/                          # 5 pre-recorded MP3 clips
+└── src/test/java/...                    # Unit and integration tests
+```
+
+## Building and running
+
+```bash
+# Run the API (http://localhost:8080, Swagger UI at /swagger-ui.html)
+./mvnw spring-boot:run
+
+# Run the tests
+./mvnw test
+
+# Full build (compiles, runs tests, Checkstyle)
+./mvnw verify
+```
+
+## Dictionary and sounds
+
+- **`src/main/resources/morse.json`** — the Morse table, loaded once at startup
+  into an insertion-ordered map. It is the single source of truth for symbol
+  codes; add or correct entries there.
+- **`src/main/resources/sounds/`** — the five MP3 clips used by the audio
+  endpoint (`1_dot.mp3`, `2_dash.mp3`, `3_pause_symbol.mp3`,
+  `4_pause_letter.mp3`, `5_pause_word.mp3`).
+
+## Frontend
+
+A Vue 3 + TypeScript + Tailwind CSS 4 frontend is planned under `frontend/`.
+Currently it holds only placeholder assets; the application layer (API client,
+pages, build configuration) is not yet implemented.
+
+## Documentation
+
+- **`AGENTS.md`** — conventions for AI agents and contributors (Javadoc,
+  Conventional Commits, naming, Checkstyle).
+- **`DESIGN.md`** — system design notes (stack, endpoints, timing rules).
