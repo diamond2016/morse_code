@@ -144,3 +144,9 @@ pages, build configuration) is not yet implemented.
 - **`AGENTS.md`** — conventions for AI agents and contributors (Javadoc,
   Conventional Commits, naming, Checkstyle).
 - **`DESIGN.md`** — system design notes (stack, endpoints, timing rules).
+
+
+# Example 
+"MORSE CODE"
+
+Play "test.mp3"

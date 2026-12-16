@@ -34,7 +34,7 @@ Example 5:
 "ABC" -> morse sound
 
 ```bash
-curl -s -X POST -H "Content-Type: application/json" -d '{"text":"AB CD"}' http://localhost:8080/api/encode-sound -o "test.mp3"
+curl -s -X POST -H "Content-Type: application/json" -d '{"text":"MORSE CODE"}' http://localhost:8080/api/encode-sound -o "test.mp3"
 file test.mp3
 test.mp3: Audio file with ID3 version 2.4.0, contains: MPEG ADTS, layer III, v1, 192 kbps, 44.1 kHz, Monaural
 ```
