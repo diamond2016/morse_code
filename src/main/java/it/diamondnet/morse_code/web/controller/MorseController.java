@@ -2,6 +2,7 @@ package it.diamondnet.morse_code.web.controller;
 
 import it.diamondnet.morse_code.core.DecodeResult;
 import it.diamondnet.morse_code.core.service.MorseService;
+import it.diamondnet.morse_code.core.service.MorseSoundService;
 import it.diamondnet.morse_code.web.dto.DecodeRequest;
 import it.diamondnet.morse_code.web.dto.DecodeResponse;
 import it.diamondnet.morse_code.web.dto.EncodeRequest;
@@ -24,12 +25,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class MorseController {
 
     private final MorseService morseService;
+    private final MorseSoundService morseSoundService;
 
     /**
-     * @param morseService the encode/decode service
+     * @param morseService       the encode/decode service
+     * @param morseSoundService  the Morse audio service
      */
-    public MorseController(MorseService morseService) {
+    public MorseController(MorseService morseService, MorseSoundService morseSoundService) {
         this.morseService = morseService;
+        this.morseSoundService = morseSoundService;
     }
 
     /**
@@ -44,6 +48,20 @@ public class MorseController {
     public EncodeResponse encode(@Valid @RequestBody EncodeRequest request) {
         String morse = morseService.encode(request.getText());
         return new EncodeResponse(morse);
+    }
+
+    /**
+     * Encodes plain text into Morse audio as a raw MP3 byte stream.
+     *
+     * @param request the text to encode
+     * @return the MP3 bytes, served with the {@code audio/mpeg} content type
+     */
+    @PostMapping(value = "/encode-sound", produces = "audio/mpeg")
+    @Operation(summary = "Encode text to Morse audio (MP3)")
+    @ApiResponse(responseCode = "200", description = "MP3 audio",
+            content = @Content(mediaType = "audio/mpeg", schema = @Schema(type = "string", format = "binary")))
+    public byte[] encodeSound(@Valid @RequestBody EncodeRequest request) {
+        return morseSoundService.encodeSound(request.getText());
     }
 
     /**
