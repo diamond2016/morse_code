@@ -2,12 +2,12 @@ package it.diamondnet.morse_code.core;
 
 import it.diamondnet.morse_code.core.exception.MorseException;
 import it.diamondnet.morse_code.core.service.MorseService;
+
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
-import org.springframework.http.HttpStatus;
 
 /**
  * Unit tests for {@link MorseService}.

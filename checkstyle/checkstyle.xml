@@ -52,9 +52,21 @@
             <property name="illegalPkgs" value="sun, com.sun"/>
         </module>
         <module name="ImportOrder">
+            <!--
+                Project-first grouping with blank-line separation.
+
+                Type imports are split into three groups, in this order:
+                  1. project   – it.diamondnet.morse_code
+                  2. java      – java / javax / jakarta
+                  3. third     – everything else (the wildcard '*')
+                Static imports are kept in their own group at the bottom.
+                Imports are sorted alphabetically within each group; groups are
+                separated by a single blank line.
+            -->
+            <property name="groups" value="/^it\.diamondnet\.morse_code/, /^(java|javax|jakarta)\./, *"/>
             <property name="ordered" value="true"/>
-            <property name="separated" value="false"/>
-            <property name="option" value="above"/>
+            <property name="separated" value="true"/>
+            <property name="option" value="bottom"/>
             <property name="sortStaticImportsAlphabetically" value="true"/>
         </module>
 

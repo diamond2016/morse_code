@@ -1,9 +1,9 @@
 package it.diamondnet.morse_code.web.dto;
 
+import java.time.LocalDateTime;
+
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import org.springframework.http.HttpStatus;
-import java.time.LocalDateTime;
 
 /**
  * Standard error payload returned for any failed request.

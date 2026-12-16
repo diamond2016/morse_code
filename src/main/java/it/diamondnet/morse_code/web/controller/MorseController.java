@@ -7,11 +7,13 @@ import it.diamondnet.morse_code.web.dto.DecodeRequest;
 import it.diamondnet.morse_code.web.dto.DecodeResponse;
 import it.diamondnet.morse_code.web.dto.EncodeRequest;
 import it.diamondnet.morse_code.web.dto.EncodeResponse;
+
+import jakarta.validation.Valid;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;

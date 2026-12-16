@@ -1,14 +1,15 @@
 package it.diamondnet.morse_code.web.controller;
 
-import tools.jackson.databind.ObjectMapper;
 import it.diamondnet.morse_code.web.dto.DecodeRequest;
 import it.diamondnet.morse_code.web.dto.EncodeRequest;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.ObjectMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -28,6 +29,9 @@ class MorseControllerTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    /** HTTP status code returned when a request is rejected as bad. */
+    private static final int BAD_REQUEST_STATUS = 400;
 
     @Test
     void encodeReturnsMorse() throws Exception {
@@ -87,6 +91,6 @@ class MorseControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.status").value(400));
+                .andExpect(jsonPath("$.status").value(BAD_REQUEST_STATUS));
     }
 }

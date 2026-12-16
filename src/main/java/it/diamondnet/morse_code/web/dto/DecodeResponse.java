@@ -1,8 +1,9 @@
 package it.diamondnet.morse_code.web.dto;
 
+import java.util.List;
+
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import java.util.List;
 
 /**
  * Response body for {@code POST /api/decode}.

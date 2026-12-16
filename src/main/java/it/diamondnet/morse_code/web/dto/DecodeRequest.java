@@ -1,6 +1,7 @@
 package it.diamondnet.morse_code.web.dto;
 
 import jakarta.validation.constraints.NotBlank;
+
 import lombok.Data;
 
 /**
