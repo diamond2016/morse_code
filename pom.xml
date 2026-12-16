@@ -35,6 +35,20 @@
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
 
+        <!-- JAVE2 mp3 encode decoder -->
+        <!-- Core -->
+        <dependency>
+            <groupId>ws.schild</groupId>
+            <artifactId>jave-core</artifactId>
+            <version>4.2.0</version>
+        </dependency>
+        <!-- Linux 64-bit-->
+         <dependency>
+             <groupId>ws.schild</groupId>
+             <artifactId>jave-nativebin-linux64</artifactId>
+             <version>4.2.0</version>
+         </dependency>
+
         <!-- Swagger UI + OpenAPI docs (handy for the Vue frontend) -->
         <dependency>
             <groupId>org.springdoc</groupId>

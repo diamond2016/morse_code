@@ -1,12 +1,14 @@
 package it.diamondnet.morse_code.core.audio;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Integration tests for {@link SoundClips} against the real clips on the classpath,
- * proving the {@code /sounds/*.mp3} paths resolve at runtime.
+ * proving the {@code /sounds/*.mp3} paths resolve and survive the decode/encode pipeline.
  */
 class SoundClipsTest {
 
@@ -22,8 +24,9 @@ class SoundClipsTest {
     }
 
     @Test
-    void translateProducesNonEmptyAudio() {
-        // "." is the Morse for 'E'; the encoder concatenates the real dot clip.
-        assertThat(new MorseSoundEncoder(clips).translate(".")).isNotEmpty();
+    void mixRealDotClip() {
+        // "." is the Morse for 'E'; the encoder sequences the dot clip and the mixer encodes it.
+        List<SoundClip> sequence = new MorseSoundEncoder().sequence(".");
+        assertThat(new it.diamondnet.morse_code.core.audio.impl.AudioMixerImpl().mix(sequence)).isNotEmpty();
     }
 }

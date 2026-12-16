@@ -1,29 +1,30 @@
 package it.diamondnet.morse_code.core.audio;
 
-import it.diamondnet.morse_code.core.exception.MorseException;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import org.springframework.http.HttpStatus;
+import java.util.ArrayList;
+import java.util.List;
+
 import org.springframework.stereotype.Component;
 
 /**
- * Translates a Morse string into a single MP3 byte stream by concatenating the
- * pre-recorded {@link SoundClips} according to the Morse timing rules.
+ * Purely sequences a Morse string into an ordered list of {@link SoundClip} values, applying the
+ * Morse timing rules without touching any audio bytes.
  *
- * <p>The Morse string produced by {@link it.diamondnet.morse_code.core.service.MorseService}
- * uses a single space to separate letters within a word and four spaces to separate words;
- * this class maps each element to the matching clip:</p>
- * <ul>
- *     <li>{@code .} -&gt; the dot clip; {@code -} -&gt; the dash clip;</li>
- *     <li>the gap between two symbols of the same letter -&gt; the symbol-pause clip;</li>
- *     <li>the gap between two letters -&gt; the letter-pause clip;</li>
- *     <li>the gap between two words -&gt; the word-pause clip.</li>
- * </ul>
+ * <p>The Morse string produced by {@link it.diamondnet.morse_code.core.service.MorseService} uses
+ * a single space to separate letters within a word and four spaces to separate words. Each element
+ * maps to a clip: {@code .} to {@link SoundClip#DOT}, {@code -} to {@link SoundClip#DASH}, the
+ * gap between two symbols of the same letter to {@link SoundClip#PAUSE_SYMBOL}, the gap between two
+ * letters to {@link SoundClip#PAUSE_LETTER}, and the gap between two words to
+ * {@link SoundClip#PAUSE_WORD}.</p>
  *
- * <p>The class is stateless and thread-safe: {@link #translate(String)} allocates a fresh
- * output stream on every call and never retains the supplied input.</p>
+ * <p>The first element of any kind emits no leading gap, so a leading word or letter gap is never
+ * emitted. Characters other than {@code .} and {@code -} are skipped. This class is stateless and
+ * thread-safe, and never retains the supplied input.</p>
  *
- * @see SoundClips
+ * <p>The returned list is freshly allocated on every call and is mutable; callers that need an
+ * immutable view should wrap it.</p>
+ *
+ * @see SoundClip
+ * @see AudioMixer
  * @see it.diamondnet.morse_code.core.service.MorseService
  */
 @Component
@@ -35,116 +36,89 @@ public class MorseSoundEncoder {
     /** Single space separating two letters within a word. */
     private static final String LETTER_SEPARATOR = " ";
 
-    private final SoundClips soundClips;
-
     /**
-     * @param soundClips the pre-recorded audio clips to concatenate
-     */
-    public MorseSoundEncoder(SoundClips soundClips) {
-        this.soundClips = soundClips;
-    }
-
-    /**
-     * Translates a Morse string into a concatenated MP3 byte stream.
+     * Sequences {@param morse} into the ordered list of {@link SoundClip} values that must play in
+     * order, applying the Morse timing rules for symbol, letter, and word gaps.
      *
-     * <p>Dots and dashes are emitted as their tone clips; the gap between two symbols of the
-     * same letter uses the symbol-pause clip, the gap between two letters uses the letter-pause
-     * clip, and the gap between two words uses the word-pause clip. Characters other than
-     * {@code .} and {@code -} are skipped.</p>
+     * <p>Each {@code .} and {@code -} becomes {@link SoundClip#DOT} or {@link SoundClip#DASH}; the
+     * gap between two symbols of the same letter becomes {@link SoundClip#PAUSE_SYMBOL}; the gap
+     * between two letters becomes {@link SoundClip#PAUSE_LETTER}; the gap between two words becomes
+     * {@link SoundClip#PAUSE_WORD}. The first element of each kind emits no leading gap, and
+     * characters other than {@code .} and {@code -} are skipped.</p>
      *
-     * @param morse the Morse string made of {@code .}, {@code -}, single spaces (letter gaps)
-     *              and four-space runs (word gaps)
-     * @return the concatenated MP3 bytes (never {@code null})
-     * @throws MorseException if {@param morse} is {@code null}
+     * @param morse the Morse string made of {@code .}, {@code -}, single spaces (letter gaps) and
+     *              four-space runs (word gaps)
+     * @return the freshly allocated clip list in play order (mutable, never {@code null})
+     * @throws IllegalArgumentException if {@param morse} is {@code null}
      */
-    public byte[] translate(String morse) {
+    public List<SoundClip> sequence(String morse) {
         if (morse == null) {
-            throw new MorseException("morse must not be null", HttpStatus.BAD_REQUEST);
+            throw new IllegalArgumentException("morse must not be null");
         }
-
-        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        List<SoundClip> sequence = new ArrayList<>();
         String[] words = morse.split(WORD_SEPARATOR, -1);
         for (int wordIndex = 0; wordIndex < words.length; wordIndex++) {
             String word = words[wordIndex];
             if (word.isEmpty()) {
                 continue;
             }
-            appendGap(output, wordIndex == 0, soundClips.pauseWord());
+            addGap(sequence, wordIndex == 0, SoundClip.PAUSE_WORD);
             String[] letters = word.split(LETTER_SEPARATOR, -1);
             for (int letterIndex = 0; letterIndex < letters.length; letterIndex++) {
                 String letter = letters[letterIndex];
                 if (letter.isEmpty()) {
                     continue;
                 }
-                appendGap(output, letterIndex == 0, soundClips.pauseLetter());
-                appendSymbols(output, letter);
+                addGap(sequence, letterIndex == 0, SoundClip.PAUSE_LETTER);
+                addSymbols(sequence, letter);
             }
         }
-        return output.toByteArray();
+        return sequence;
     }
 
     /**
-     * Appends the tone clips for each symbol of a single letter, inserting the symbol-pause
-     * clip between consecutive symbols.
+     * Appends the clip for each symbol of a single letter, inserting {@link SoundClip#PAUSE_SYMBOL}
+     * between consecutive symbols.
      *
-     * @param output the stream being built
-     * @param letter a single letter's Morse representation
+     * @param sequence the list being built
+     * @param letter   a single letter's Morse representation
      */
-    private void appendSymbols(ByteArrayOutputStream output, String letter) {
+    private void addSymbols(List<SoundClip> sequence, String letter) {
         for (int index = 0; index < letter.length(); index++) {
             char symbol = letter.charAt(index);
             if (index > 0) {
-                appendBytes(output, soundClips.pauseSymbol());
+                sequence.add(SoundClip.PAUSE_SYMBOL);
             }
-            appendTone(output, symbol);
+            addTone(sequence, symbol);
         }
     }
 
     /**
-     * Writes the MP3 bytes for a single tone, mapping {@code .} to the dot clip and {@code -}
-     * to the dash clip; any other character is skipped.
+     * Appends {@link SoundClip#DOT} for {@code .} or {@link SoundClip#DASH} for {@code -},
+     * skipping any other character.
      *
-     * @param output the stream being built
-     * @param symbol the Morse symbol to play
+     * @param sequence the list being built
+     * @param symbol   the Morse symbol to play
      */
-    private void appendTone(ByteArrayOutputStream output, char symbol) {
-        byte[] clip;
+    private void addTone(List<SoundClip> sequence, char symbol) {
         if (symbol == '.') {
-            clip = soundClips.dot();
+            sequence.add(SoundClip.DOT);
         } else if (symbol == '-') {
-            clip = soundClips.dash();
-        } else {
-            return;
+            sequence.add(SoundClip.DASH);
         }
-        appendBytes(output, clip);
     }
 
     /**
-     * Writes {@param gap} bytes before the following tone when {@param isFirst} is {@code false},
-     * so the first element of its kind emits no leading gap.
+     * Appends {@param gap} before the following tone when {@param isFirst} is {@code false}, so the
+     * first element of its kind emits no leading gap.
      *
-     * @param output the stream being built
-     * @param isFirst whether this element is the first of its kind (no preceding gap)
-     * @param gap the gap clip to write before the tone, or nothing when {@param isFirst}
+     * @param sequence the list being built
+     * @param isFirst  whether this element is the first of its kind (no preceding gap)
+     * @param gap      the gap clip to emit before the tone, or nothing when {@param isFirst}
      */
-    private void appendGap(ByteArrayOutputStream output, boolean isFirst, byte[] gap) {
+    private void addGap(List<SoundClip> sequence, boolean isFirst, SoundClip gap) {
         if (!isFirst) {
-            appendBytes(output, gap);
-        }
-    }
-
-    /**
-     * Copies {@param bytes} into {@param output}, propagating any {@link IOException} as a
-     * {@link RuntimeException} because a {@link ByteArrayOutputStream} never fails.
-     *
-     * @param output the stream being built
-     * @param bytes the bytes to append
-     */
-    private void appendBytes(ByteArrayOutputStream output, byte[] bytes) {
-        try {
-            output.write(bytes);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
+            sequence.add(gap);
         }
     }
 }

@@ -8,5 +8,5 @@ springdoc:
 
 logging:
   level:
-    # Temporary DEBUG logging; revert to INFO before production.
-    root: DEBUG
+    # To test set temporary DEBUG logging; revert to INFO before production.
+    root: INFO
