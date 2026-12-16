@@ -35,7 +35,7 @@ class MorseServiceTest {
     @Test
     void encodeSkipsUnknownCharacters() {
         // A=.-  1=.----  (same word, so 1 space between letters; ! unsupported, skipped)
-        assertThat(service.encode("A1")).isEqualTo(".- .-----");
+        assertThat(service.encode("A1")).isEqualTo(".- .----");
     }
 
     @Test
@@ -65,10 +65,10 @@ class MorseServiceTest {
     }
 
     @Test
-    void decodeHandlesSharedCodeByInsertionOrder() {
-        // Both "," and ";" map to "--..--"; the first key in morse.json (",") wins.
-        DecodeResult result = service.decode("--..--");
-        assertThat(result.text()).isEqualTo(",");
+    void decodeUsesCorrectedSemicolonCode() {
+        // The new table maps ";" to "-.-.-." (the old table used the non-standard "--..--").
+        DecodeResult result = service.decode("-.-.-.");
+        assertThat(result.text()).isEqualTo(";");
     }
 
     @Test

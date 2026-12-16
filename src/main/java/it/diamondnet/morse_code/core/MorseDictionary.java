@@ -17,9 +17,9 @@ import org.springframework.stereotype.Component;
  *
  * <p>The table is loaded once from {@code morse.json} on the classpath, preserving
  * the file's key order. Preserving order matters for decoding: when two symbols
- * share the same Morse code (for example {@code ,} and {@code ;}), the first entry
- * in the file wins. This matches the behaviour of the original Python implementation,
- * which returns the first matching key from an insertion-ordered dictionary.</p>
+ * share the same Morse code, the first entry in the file wins. This matches the
+ * behaviour of the original Python implementation, which returns the first matching
+ * key from an insertion-ordered dictionary.</p>
  */
 @Component
 public class MorseDictionary {
