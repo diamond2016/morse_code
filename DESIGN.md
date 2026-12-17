@@ -42,7 +42,7 @@ TO description
 
 ```
 ├── pom.xml                          # Maven build (Spring Boot 4.2, Java 25)
-├── frontend/                        # Vue 3 + TypeScript + Tailwind CSS 4
+├── morse-code-app/                    # Vue 3 + TypeScript + Tailwind CSS 4
 │   ├── package.json
 │   ├── vite.config.ts
 │   └── src/

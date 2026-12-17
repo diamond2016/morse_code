@@ -217,7 +217,7 @@ and point them at `config/checkstyle/checkstyle.xml` for live in-editor feedback
 
 ## TypeScript and Vue 3 Frontend Best Practices (2026 Standards)
 
-When developing or modifying the Vue 3 + TypeScript frontend located in `frontend/`, follow these modern idiomatic guidelines:
+When developing or modifying the Vue 3 + TypeScript frontend located in `morse-code-app/`, follow these modern idiomatic guidelines:
 
 ### 1. Component Structure & Composition API
 - **Script Setup**: Always use `<script setup lang="ts">` for concise, highly performant, type-safe Single File Components (SFCs).

@@ -25,7 +25,7 @@ timing rules.
 | HTTP | Spring Web |
 | Documentation | Springdoc OpenAPI / Swagger UI |
 | Build | Maven (Checkstyle, Lombok) |
-| Frontend | Vue 3 + TypeScript + Tailwind CSS 4 (planned — see [Frontend](#frontend)) |
+| Frontend | Vue 3 + TypeScript + Tailwind CSS 4 (see [Frontend](#frontend)) |
 
 ## API
 
@@ -135,9 +135,9 @@ morse-code/
 
 ## Frontend
 
-A Vue 3 + TypeScript + Tailwind CSS 4 frontend is planned under `frontend/`.
-Currently it holds only placeholder assets; the application layer (API client,
-pages, build configuration) is not yet implemented.
+A Vue 3 + TypeScript + Tailwind CSS 4 frontend lives under `morse-code-app/`.
+It is scaffolded with Vite, Vue Router, ESLint/Oxlint, Prettier, and Vitest, and
+already contains the shell pages (Encode, Decode) plus the build configuration.
 
 ## Documentation
 
