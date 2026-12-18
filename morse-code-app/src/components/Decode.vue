@@ -3,7 +3,7 @@
 </script>
 
 <template>
-  <section class="decode-section border border-gray-300 p-4 min-w-[300px]">
+  <section class="decode-section border border-gray-300 p-4 min-w-75">
     <h2 class="text-lg font-semibold mb-4 border-b border-gray-200 pb-2">Decode</h2>
     <div class="mb-4">
       <textarea

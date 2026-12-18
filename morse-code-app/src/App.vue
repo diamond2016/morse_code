@@ -4,9 +4,9 @@ import MainView from '@/components/MainView.vue'
 </script>
 
 <template>
-  <div class="morse-code-app">
+  <div class="morse-code-app min-h-screen flex flex-col">
     <AppHeader />
-    <MainView />
+    <MainView class="flex-1" />
   </div>
 </template>
 
