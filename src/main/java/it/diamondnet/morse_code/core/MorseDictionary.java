@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 
+import lombok.Getter;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
@@ -27,6 +28,13 @@ public class MorseDictionary {
     /** Path of the Morse table on the classpath. */
     private static final String MORSE_RESOURCE = "/morse.json";
 
+    /**
+     * -- GETTER --
+     *  Returns the insertion-ordered, unmodifiable symbol-to-code table.
+     *
+     * @return the canonical Morse symbol map
+     */
+    @Getter
     private final Map<String, String> codeBySymbol;
     private final Map<String, String> symbolByCode;
 

@@ -12,6 +12,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -32,6 +33,15 @@ class MorseControllerTest {
 
     /** HTTP status code returned when a request is rejected as bad. */
     private static final int BAD_REQUEST_STATUS = 400;
+
+    @Test
+    void dictionaryReturnsCanonicalSymbolMap() throws Exception {
+        mockMvc.perform(get("/api/dictionary"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.A").value(".-"))
+                .andExpect(jsonPath("$['?']").value("..--.."));
+    }
 
     @Test
     void encodeReturnsMorse() throws Exception {

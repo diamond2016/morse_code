@@ -72,7 +72,7 @@ public class MorseService {
                 String symbol = String.valueOf(Character.toUpperCase(word.charAt(index)));
                 Optional<String> code = dictionary.codeFor(symbol);
                 if (code.isPresent()) {
-                    if (wordMorse.length() > 0) {
+                    if (!wordMorse.isEmpty()) {
                         wordMorse.append(LETTER_SEPARATOR);
                     }
                     wordMorse.append(code.get());
@@ -127,10 +127,10 @@ public class MorseService {
      * @param separator  the text to insert before the word when the accumulator already holds content
      */
     private void appendWord(StringBuilder result, StringBuilder word, String separator) {
-        if (word.length() == 0) {
+        if (word.isEmpty()) {
             return;
         }
-        if (result.length() > 0) {
+        if (!result.isEmpty()) {
             result.append(separator);
         }
         result.append(word);

@@ -1,6 +1,7 @@
 package it.diamondnet.morse_code.web.controller;
 
 import it.diamondnet.morse_code.core.DecodeResult;
+import it.diamondnet.morse_code.core.MorseDictionary;
 import it.diamondnet.morse_code.core.service.MorseService;
 import it.diamondnet.morse_code.core.service.MorseSoundService;
 import it.diamondnet.morse_code.web.dto.DecodeRequest;
@@ -9,11 +10,13 @@ import it.diamondnet.morse_code.web.dto.EncodeRequest;
 import it.diamondnet.morse_code.web.dto.EncodeResponse;
 
 import jakarta.validation.Valid;
+import java.util.Map;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,16 +29,33 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api")
 public class MorseController {
 
+    private final MorseDictionary morseDictionary;
     private final MorseService morseService;
     private final MorseSoundService morseSoundService;
 
     /**
+     * Creates a controller for the Morse API endpoints.
+     *
+     * @param morseDictionary    the canonical symbol-to-code table
      * @param morseService       the encode/decode service
      * @param morseSoundService  the Morse audio service
      */
-    public MorseController(MorseService morseService, MorseSoundService morseSoundService) {
+    public MorseController(MorseDictionary morseDictionary, MorseService morseService, MorseSoundService morseSoundService) {
+        this.morseDictionary = morseDictionary;
         this.morseService = morseService;
         this.morseSoundService = morseSoundService;
+    }
+
+    /**
+     * Returns the canonical symbol-to-code table used by the encoder and decoder.
+     *
+     * @return the insertion-ordered, unmodifiable Morse dictionary
+     */
+    @GetMapping("/dictionary")
+    @Operation(summary = "Get the Morse dictionary")
+    @ApiResponse(responseCode = "200", description = "The symbol-to-Morse-code map")
+    public Map<String, String> dictionary() {
+        return morseDictionary.getCodeBySymbol();
     }
 
     /**
