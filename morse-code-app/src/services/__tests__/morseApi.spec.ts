@@ -1,0 +1,81 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { decodeMorse, encodeText, fetchDictionary, fetchEncodeSound, MorseApiError } from '../morseApi'
+
+const fetchMock = vi.fn<typeof fetch>()
+
+describe('morseApi', () => {
+  beforeEach(() => {
+    fetchMock.mockReset()
+    vi.stubGlobal('fetch', fetchMock)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('fetches the backend dictionary', async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ A: '.-' }), {
+      headers: { 'Content-Type': 'application/json' },
+    }))
+
+    await expect(fetchDictionary()).resolves.toEqual({ A: '.-' })
+    expect(fetchMock).toHaveBeenCalledWith('/api/dictionary', { method: 'GET' })
+  })
+
+  it('posts the encode and decode payloads', async () => {
+    fetchMock
+      .mockResolvedValueOnce(new Response(JSON.stringify({ morse: '.... ..' }), {
+        headers: { 'Content-Type': 'application/json' },
+      }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ text: 'HI', skippedTokens: [] }), {
+        headers: { 'Content-Type': 'application/json' },
+      }))
+
+    await expect(encodeText('Hi')).resolves.toEqual({ morse: '.... ..' })
+    await expect(decodeMorse('.... ..')).resolves.toEqual({ text: 'HI', skippedTokens: [] })
+    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/encode', expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ text: 'Hi' }),
+    }))
+    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/decode', expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ morse: '.... ..' }),
+    }))
+  })
+
+  it('surfaces HTTP failures with status and backend message', async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ message: 'Text is required.' }), {
+      status: 400,
+      headers: { 'Content-Type': 'application/json' },
+    }))
+
+    await expect(encodeText('')).rejects.toMatchObject({
+      name: 'MorseApiError',
+      status: 400,
+      message: 'Text is required.',
+    })
+  })
+
+  it('normalizes network failures to MorseApiError', async () => {
+    fetchMock.mockRejectedValue(new TypeError('network down'))
+
+    await expect(fetchDictionary()).rejects.toBeInstanceOf(MorseApiError)
+  })
+
+  it('returns MP3 responses as audio Blobs', async () => {
+    fetchMock.mockResolvedValue(new Response(new Uint8Array([73, 68, 51]), {
+      headers: { 'Content-Type': 'audio/mpeg' },
+    }))
+
+    const audio = await fetchEncodeSound('HI')
+
+    expect(audio).toBeInstanceOf(Blob)
+    expect(audio.type).toBe('audio/mpeg')
+    expect(audio.size).toBe(3)
+    expect(fetchMock).toHaveBeenCalledWith('/api/encode-sound', expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ text: 'HI' }),
+    }))
+  })
+})
