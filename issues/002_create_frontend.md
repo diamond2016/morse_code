@@ -6,33 +6,42 @@ root: `morse_code-app`
 
 - App.vue: used only only to start application and make routing
 - AppHeader.vue contains header with logo
-- MainView.vue: the main page, divided in 2 sections (plus header) in horizontal:
+
+- MainView.vue: the main page, divided in 2 sections (plus header) in vertical + a small bottom area:
 
 - Encode.vue: section where you input text to be encoded in Morse
 - > multiline
 - > It has security check (allowed only characters on morse dictionary)
-- > On the right top border button with "Encode" trigger the action
-- > Right of the button a checkbox "sound". If enabled,  it will encode morse in text, and then produces sound
-- > Text encoded is written in the "Decode" view.
+- > Button with "Encode" trigger the action
+- > Right of the button a checkbox "play sound". If enabled,  it will encode morse in text, and then produces sound
+- > Text encoded is written in the "encoded test" area.
 
 
 - Decode.vue: section where you put morse encoded or you input the morse to decode
 - > multiline
 - > It has security check (allowed only characters on morse dictionary)
-- > On the right top border button with "Decode" trigger the action
-- > Morse decoded is written as text in "Encode" view.
+- > Button with "Decode" trigger the action
+- > Morse decoded is written as text in the "decoded test" area.
+
+- InfoView.vue: Small area bottom, used to display to the user info or error messages
 
 ### playing sound 
 
-When encode with sound, first shows the Morse encoded then plays teh sound appears a button "Play"
+When encode with sound, after showing the Morse encoded text, it produces sound.  
 
-During playing, this is the tricky part, the sound is played and the text of Morse is highlighted in sync 
+Calls /api/encode and then /api/encode-sound
 
-(this is to decide if possible). 
+System may a new button "Play sound" appear.
+
+Using browser capabilities, user can play the mp3 received from the server.
+
+**Enhancement Step 2**: During playing, this is the tricky part to be studied, the sound is played, word by word, and the text of Morse word corresponding to the sound is highlighted in sync. 
+
+(this is to decide if possible, probably encoding word by word ?). 
 
 ### images 
 
-Every section has a border (where the button Encode/Decode is). 
+add to every section buttons Encode, Decode  images as background. 
 
 The buttons are based on image: see in morse_code-app/ `src/assets/encode.png` and `src/asets/decode.png`. 
 
@@ -47,10 +56,10 @@ There is also a top border logo for the app. Logo top left at `src/assets/logo.p
 - Vite build tool (already configured in morse_code-app/)
 - Tailwind CSS 4 for styling (CSS-first with `@theme`)
 
-### 2. Page Structure (No Routing)
+### 2. Page Structure (initially No Routing)
 - MainView.vue - single page containing all content
 - Horizontal layout with three sections side-by-side
-- No Vue Router needed
+- No Vue Router needed (it is configured anyway)
 
 ### 3. App Header
 - AppHeader.vue component
@@ -97,6 +106,7 @@ There is also a top border logo for the app. Logo top left at `src/assets/logo.p
 - Handle errors (400 Bad Request for invalid input)
 
 ### 9. Input Validation (Don't Trust Backend)
+The validation uses the same resource of the backend that is the source of truth, readd only: `morse.json`. 
 - Encode: Validate input characters against Morse dictionary before sending
 - Decode: Validate Morse code format (only ., -, space) before sending
 - Display client-side error messages for invalid input
