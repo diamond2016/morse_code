@@ -1,6 +1,8 @@
-# Morse Code— System Design
+# Morse Code — System Design
 
-TO description
+System design notes for the Morse Code Converter: a Spring Boot backend that
+encodes and decodes text and Morse, renders Morse as playable MP3 audio, and a
+Vue 3 frontend that drives it through a web UI.
 
 ## Backend
 
@@ -9,17 +11,41 @@ TO description
 | Layer | Technology |
 |---|---|
 | Runtime | Java 25, Spring Boot 4.2 |
-| HTTP | Spring Web, RestTemplate |
+| HTTP | Spring Web |
 | Documentation | Springdoc OpenAPI / Swagger UI |
-| Build | Maven (checkstyle, Lombok) |
+| Build | Maven (Checkstyle, Lombok) |
 
 ### API Endpoints
 
+All endpoints live under `/api` and accept and return JSON, except `encode-sound`
+which returns a raw MP3 byte stream.
+
 | Method | Path | Description |
 |---|---|---|
-| POST | `/api/encode` | encode in Morse |
-| POST | `/api/decode` | decode Morse |
+| GET | `/api/dictionary` | Canonical symbol-to-Morse-code map (insertion-ordered). |
+| POST | `/api/encode` | Encode text into Morse code. |
+| POST | `/api/decode` | Decode Morse code into text, reporting skipped tokens. |
+| POST | `/api/encode-sound` | Encode text into a raw MP3 byte stream (`Content-Type: audio/mpeg`). |
 
+The dictionary is loaded once at startup from `morse.json` into an
+insertion-ordered map and is the single source of truth for symbol codes.
+
+### Package layout
+
+```
+src/main/java/it/diamondnet/morse_code/
+├── MorseCodeApplication.java        # Spring Boot entry point
+├── core/                            # Dictionary, services, domain
+│   ├── MorseDictionary.java         # Loads morse.json once (insertion-ordered)
+│   ├── DecodeResult.java            # Decode output (text + skipped tokens)
+│   ├── exception/MorseException.java
+│   ├── service/                     # MorseService, MorseSoundService
+│   └── audio/                       # SoundClips, MorseSoundEncoder, AudioMixer
+└── web/
+    ├── controller/                  # MorseController (REST endpoints)
+    ├── dto/                         # Request/response records + ApiError
+    └── exception/                   # GlobalExceptionHandler
+```
 
 ## Frontend
 
@@ -29,16 +55,22 @@ TO description
 |---|---|
 | Framework | Vue 3 (Composition API, `<script setup>`) |
 | Language | TypeScript |
-| Styling | Tailwind CSS 4 (CSS-first with `@theme`) |
-| Build | Vite |
+| Styling | Tailwind CSS 4 (CSS-first) |
+| Build | Vite (proxies `/api` to the backend in dev) |
 | Routing | Vue Router (createWebHistory) |
-| Icons | Lucide Vue |
-| Testing | Vitest  |
-| Linting | ESLint  |
+| Assets | PNG images (logo, encode, decode icons) |
+| Testing | Vitest |
+| Linting | ESLint + Oxlint, Prettier |
 
+### Client API
 
+The frontend talks to the backend through a single typed `fetch` wrapper
+(`src/services/morseApi.ts`) that returns a `MorseApiError` carrying the HTTP
+status and backend message for both JSON and `audio/mpeg` responses. On mount,
+`MainView.vue` fetches `/api/dictionary` once and uses it to validate input
+client-side before every request.
 
-# Structure
+## Structure
 
 ```
 ├── pom.xml                          # Maven build (Spring Boot 4.2, Java 25)
@@ -46,27 +78,29 @@ TO description
 │   ├── package.json
 │   ├── vite.config.ts
 │   └── src/
+│       ├── components/                # App, header, Encode, Decode, InfoView
+│       ├── services/morseApi.ts       # Typed API client
+│       ├── utils/morseValidation.ts   # Client-side validation
+│       ├── router/index.ts
+│       ├── types.ts
+│       └── __tests__/                 # Vitest specs
 ├── src/main/java/it/diamondnet/morse_code/
-│   ├── MorseCodeApplicationjava
-│   ├── config/                      # Spring configuration classes
-│   ├── controller/                  # REST API endpoints
-│   ├── domain/
-│   │   └── valueobject/             # DTOs and value objects
-│   ├── service/                     # Business logic services
-│   └── exception                    # Custo java exceptions
+│   ├── MorseCodeApplication.java
+│   ├── core/                          # Dictionary, services, audio
+│   └── web/                           # controller, dto, exception
 ├── src/main/resources/
-│   ├── application.yaml             # Application, AI, and server configuration
-└── src/test/resources/
-    └── application.properties       # Test-only H2 and placeholder AI keys
+│   ├── application.yml                # Server port, Swagger UI, logging
+│   ├── morse.json                     # Morse table (source of truth)
+│   └── sounds/                        # Pre-recorded MP3/WAV clips
+└── src/test/java/...                  # Unit and integration tests
 ```
 
-# How to manage pauses
-
+## How to manage pauses
 
 • Dot (·): a short sound, lasting 1 unit of time.
-• Dash (-): a long sound, equal to 3 units of time (three times the duration of a dot).
+• Dash (─): a long sound, equal to 3 units of time (three times the duration of a dot).
 • Pause between dots and dashes of the same letter: a silence of 1 unit.
 • Pause between different letters: a silence of 3 units.
 • Pause between words: a silence of 7 units.
 • Tone: approximately 600–700 Hz.
-• Speed: (UNIT_MS) 100 msec
+• Unit length (`UNIT_MS`): 100 ms.

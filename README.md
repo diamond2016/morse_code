@@ -2,7 +2,8 @@
 
 A Spring Boot backend that encodes plain text into Morse code and decodes Morse
 code back into text, plus an endpoint that renders text as playable Morse audio
-(an MP3 stream built from pre-recorded sound clips).
+(an MP3 stream built from pre-recorded sound clips). A Vue 3 + TypeScript
+frontend provides a responsive, accessible web UI for all three operations.
 
 The backend is a port of an original Python project and follows the ITU Morse
 timing rules.
@@ -16,6 +17,9 @@ timing rules.
 - **Complete dictionary** — the full ITU table (A–Z, 0–9 and the symbols
   `+ - = ( ) ' ! , . / : ; ? @`) loaded once from `morse.json`.
 - **OpenAPI / Swagger UI** — interactive docs at `/swagger-ui.html`.
+- **Web UI** — a Vue 3 + TypeScript frontend at `morse-code-app/` with live
+  validation, an embedded audio player, dark mode, and a responsive, accessible
+  layout.
 
 ## Technology
 
@@ -34,9 +38,20 @@ MP3 byte stream).
 
 | Method | Path | Description |
 |---|---|---|
+| GET | `/api/dictionary` | Get the canonical symbol-to-Morse-code map. |
 | POST | `/api/encode` | Encode text into Morse code. |
 | POST | `/api/decode` | Decode Morse code into text. |
 | POST | `/api/encode-sound` | Encode text into a raw MP3 byte stream (`Content-Type: audio/mpeg`). |
+
+### Dictionary
+
+```bash
+curl -s http://localhost:8080/api/dictionary
+# {"A":".-","B":"-..."}
+```
+
+Returns the insertion-ordered symbol-to-code map. The frontend fetches this once
+at startup to validate input before every request.
 
 ### Encode
 
@@ -135,18 +150,67 @@ morse-code/
 
 ## Frontend
 
-A Vue 3 + TypeScript + Tailwind CSS 4 frontend lives under `morse-code-app/`.
-It is scaffolded with Vite, Vue Router, ESLint/Oxlint, Prettier, and Vitest, and
-already contains the shell pages (Encode, Decode) plus the build configuration.
+A Vue 3 + TypeScript + Tailwind CSS 4 frontend lives under `morse-code-app/`. It
+provides a responsive, accessible web UI that drives the backend API: type text to
+encode it to Morse (with an option to play the generated audio), enter Morse code
+to decode it, and view live status and validation feedback.
+
+![example frontend](morse-code-app/public/morse-code.png)
+
+### Running the frontend
+
+Start the Spring Boot app first, then run the dev server. Vite proxies `/api`
+requests to the backend (`http://localhost:8080`), so the UI and API talk over a
+single origin.
+
+```sh
+cd morse-code-app
+npm install
+npm run dev
+```
+
+Build a static bundle into `dist/` for deployment:
+
+```sh
+npm run build
+```
+
+Other scripts: `npm run preview` (preview the production build),
+`npm run test:unit` (Vitest), and `npm run lint` (ESLint + Oxlint).
+
+### Structure
+
+```
+morse-code-app/src/
+├── components/                    # Vue 3 SFCs (<script setup lang="ts">)
+│   ├── App.vue                    # Root layout: header + main view
+│   ├── AppHeader.vue              # Branding header
+│   ├── MainView.vue               # Loads the dictionary, hosts the panels
+│   ├── Encode.vue                 # Text → Morse, with optional audio playback
+│   ├── Decode.vue                 # Morse → Text
+│   └── InfoView.vue               # Colored status banner
+├── services/morseApi.ts           # Typed API client (fetch wrapper)
+├── utils/morseValidation.ts       # Client-side input validation
+├── router/index.ts                # Vue Router setup
+├── types.ts                       # Shared types
+└── __tests__/                     # Vitest specs (app, service, utils)
+```
+
+### Highlights
+
+- **Typed API client** — a `fetch` wrapper (`services/morseApi.ts`) with a
+  `MorseApiError` that surfaces backend messages and HTTP status for both JSON
+  and binary (`audio/mpeg`) responses.
+- **Live validation** — the dictionary is fetched once at startup and used to
+  validate input client-side before every request.
+- **Audio playback** — encode can fetch the MP3 stream and play it through an
+  embedded `<audio>` player, with object-URL cleanup on unmount.
+- **Responsive & accessible** — a two-panel grid that stacks on mobile, ARIA
+  roles/labels, and light/dark theming via Tailwind `dark:` variants.
+- **Tests & linting** — Vitest unit tests plus ESLint/Oxlint and Prettier.
 
 ## Documentation
 
 - **`AGENTS.md`** — conventions for AI agents and contributors (Javadoc,
   Conventional Commits, naming, Checkstyle).
 - **`DESIGN.md`** — system design notes (stack, endpoints, timing rules).
-
-
-# Example 
-"MORSE CODE"
-
-Play "test.mp3"
