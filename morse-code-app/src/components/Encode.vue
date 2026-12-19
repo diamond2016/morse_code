@@ -133,7 +133,7 @@ onBeforeUnmount(releaseAudio)
 </script>
 
 <template>
-  <section class="encode-section bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-6 shadow-sm flex flex-col justify-between h-full">
+  <section class="encode-section bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-6 shadow-sm flex flex-col h-full">
     <div>
       <div class="flex items-center gap-3 mb-4 pb-3 border-b border-gray-100 dark:border-gray-800">
         <img :src="encodeImg" class="w-8 h-8 object-contain rounded" alt="Encode Icon" />
@@ -184,9 +184,9 @@ onBeforeUnmount(releaseAudio)
       </form>
     </div>
 
-    <div class="mt-4 pt-4 border-t border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-950 p-4 rounded-lg">
+    <div class="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-950 p-3 rounded-lg">
       <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Morse Code Output</h3>
-      <pre class="whitespace-pre-wrap font-mono text-sm text-gray-800 dark:text-gray-200 min-h-[50px]" aria-label="Encoded Morse code result" aria-live="polite">{{ morseOutput || 'Your Morse code will appear here.' }}</pre>
+      <pre class="whitespace-pre-wrap font-mono text-lg text-gray-900 dark:text-gray-100 min-h-[50px]" aria-label="Encoded Morse code result" aria-live="polite">{{ morseOutput || 'Your Morse code will appear here.' }}</pre>
       <div v-if="audioUrl" class="mt-4 rounded-lg border border-blue-100 dark:border-blue-900 bg-blue-50 dark:bg-blue-950 p-4">
         <label for="morse-audio-player" class="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300 mb-2">
           Morse Audio Playback

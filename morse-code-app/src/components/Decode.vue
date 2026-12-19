@@ -68,7 +68,7 @@ async function handleDecode(): Promise<void> {
 </script>
 
 <template>
-  <section class="decode-section bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-6 shadow-sm flex flex-col justify-between h-full">
+  <section class="decode-section bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-6 shadow-sm flex flex-col h-full">
     <div>
       <div class="flex items-center gap-3 mb-4 pb-3 border-b border-gray-100 dark:border-gray-800">
         <img :src="decodeImg" class="w-8 h-8 object-contain rounded" alt="Decode Icon" />
@@ -104,9 +104,9 @@ async function handleDecode(): Promise<void> {
       </form>
     </div>
 
-    <div class="mt-4 pt-4 border-t border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-950 p-4 rounded-lg">
+    <div class="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-950 p-3 rounded-lg">
       <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Decoded Text Output</h3>
-      <pre class="whitespace-pre-wrap font-mono text-sm text-gray-800 dark:text-gray-200 min-h-[50px]" aria-label="Decoded text result" aria-live="polite">{{ decodedText || 'Your decoded text will appear here.' }}</pre>
+      <pre class="whitespace-pre-wrap font-mono text-lg text-gray-900 dark:text-gray-100 min-h-[50px]" aria-label="Decoded text result" aria-live="polite">{{ decodedText || 'Your decoded text will appear here.' }}</pre>
       <p v-if="skippedTokens.length > 0" class="mt-2 text-sm text-amber-700 dark:text-amber-300" role="status">
         Skipped unrecognized Morse token{{ skippedTokens.length > 1 ? 's' : '' }}: {{ skippedTokens.join(', ') }}
       </p>

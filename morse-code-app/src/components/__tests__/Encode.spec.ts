@@ -169,4 +169,15 @@ describe('Encode', () => {
     wrapper.unmount()
     expect(revokeObjectURLMock).toHaveBeenCalledWith('blob:second')
   })
+
+  it('renders the Morse output in a readable size with a tighter layout (issue #2)', () => {
+    const wrapper = mount(Encode, { props: { dictionary, dictionaryLoading: false } })
+
+    const output = wrapper.get('[aria-label="Encoded Morse code result"]')
+    expect(output.classes()).toContain('text-lg')
+    expect(output.classes()).not.toContain('text-sm')
+
+    // The panel must not push the output to the bottom, leaving a large gap.
+    expect(wrapper.get('section').classes()).not.toContain('justify-between')
+  })
 })

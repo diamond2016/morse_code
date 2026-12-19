@@ -58,4 +58,15 @@ describe('Decode', () => {
       severity: 'error',
     })
   })
+
+  it('renders the decoded text in a readable size with a tighter layout (issue #2)', () => {
+    const wrapper = mount(Decode)
+
+    const output = wrapper.get('[aria-label="Decoded text result"]')
+    expect(output.classes()).toContain('text-lg')
+    expect(output.classes()).not.toContain('text-sm')
+
+    // The panel must not push the output to the bottom, leaving a large gap.
+    expect(wrapper.get('section').classes()).not.toContain('justify-between')
+  })
 })
