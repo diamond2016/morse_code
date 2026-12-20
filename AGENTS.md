@@ -4,7 +4,7 @@ Instructions for AI agents and contributors working in this repository.
 
 ## General - self improvement
 
-During developments, at every significsant commit, if a new good best practise, that can be of general use, emerges, write down in a general way in this file, in order to be used for the next sessions.
+During developments, at every significant commit, if a new good best practise, that can be of general use, emerges, write down in a general way in this file, in order to be used for the next sessions.
 
 ## Java Source Code Documentation
 
