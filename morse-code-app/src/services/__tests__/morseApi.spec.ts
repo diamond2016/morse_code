@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { decodeMorse, encodeText, fetchDictionary, fetchEncodeSound, MorseApiError } from '../morseApi'
+import { decodeMorse, encodeText, fetchDictionary, fetchEncodeSound, fetchEncodeSync, MorseApiError } from '../morseApi'
 
 const fetchMock = vi.fn<typeof fetch>()
 
@@ -61,6 +61,44 @@ describe('morseApi', () => {
     fetchMock.mockRejectedValue(new TypeError('network down'))
 
     await expect(fetchDictionary()).rejects.toBeInstanceOf(MorseApiError)
+  })
+
+  it('posts the encode-sync payload and parses the timeline', async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({
+      morse: '.... ..',
+      unitMs: 100,
+      durationMs: 1300,
+      events: [
+        { kind: 'DOT', symbol: '.', startMs: 0, endMs: 100, wordIndex: 0, letterIndex: 0, symbolIndex: 0 },
+        { kind: 'PAUSE_SYMBOL', symbol: null, startMs: 100, endMs: 200, wordIndex: 0, letterIndex: 0, symbolIndex: 1 },
+        { kind: 'DASH', symbol: '-', startMs: 600, endMs: 900, wordIndex: 0, letterIndex: 0, symbolIndex: 3 },
+      ],
+    }), {
+      headers: { 'Content-Type': 'application/json' },
+    }))
+
+    await expect(fetchEncodeSync('HI')).resolves.toMatchObject({
+      morse: '.... ..',
+      unitMs: 100,
+      durationMs: 1300,
+    })
+    expect(fetchMock).toHaveBeenCalledWith('/api/encode-sync', expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ text: 'HI' }),
+    }))
+  })
+
+  it('surfaces encode-sync HTTP failures as MorseApiError', async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ message: 'Text is required.' }), {
+      status: 400,
+      headers: { 'Content-Type': 'application/json' },
+    }))
+
+    await expect(fetchEncodeSync('')).rejects.toMatchObject({
+      name: 'MorseApiError',
+      status: 400,
+      message: 'Text is required.',
+    })
   })
 
   it('returns MP3 responses as audio Blobs', async () => {

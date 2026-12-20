@@ -2,7 +2,8 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 
 import encodeImg from '@/assets/encode.png'
-import { encodeText, fetchEncodeSound, type MorseDictionary } from '@/services/morseApi'
+import { encodeText, fetchEncodeSound, fetchEncodeSync, type EncodeSyncResponse, type MorseDictionary } from '@/services/morseApi'
+import { useMorseSync } from '@/composables/useMorseSync'
 import { validateEncodeText } from '@/utils/morseValidation'
 import type { StatusMessage } from '@/types'
 
@@ -24,6 +25,89 @@ const playSound = ref(false)
 const audioUrl = ref<string | null>(null)
 const audioPlayer = ref<HTMLAudioElement | null>(null)
 const isPlaying = ref(false)
+const timeline = ref<EncodeSyncResponse | null>(null)
+
+const { activeEvent } = useMorseSync(audioPlayer, timeline)
+
+interface SymbolToken {
+  key: string
+  symbol: string
+  wordIndex: number
+  letterIndex: number
+  symbolIndex: number
+}
+
+interface LetterToken {
+  letterIndex: number
+  symbols: SymbolToken[]
+}
+
+interface WordToken {
+  wordIndex: number
+  letters: LetterToken[]
+}
+
+const tokenWords = computed<WordToken[]>(() => {
+  if (!timeline.value || !Array.isArray(timeline.value.events)) {
+    return []
+  }
+  const words: WordToken[] = []
+  let currentWord: WordToken | null = null
+  let currentLetter: LetterToken | null = null
+  for (const event of timeline.value.events) {
+    if (!event.symbol) {
+      continue
+    }
+    if (!currentWord || currentWord.wordIndex !== event.wordIndex) {
+      currentWord = { wordIndex: event.wordIndex, letters: [] }
+      words.push(currentWord)
+      currentLetter = null
+    }
+    if (!currentLetter || currentLetter.letterIndex !== event.letterIndex) {
+      currentLetter = { letterIndex: event.letterIndex, symbols: [] }
+      currentWord.letters.push(currentLetter)
+    }
+    currentLetter.symbols.push({
+      key: `${event.wordIndex}:${event.letterIndex}:${event.symbolIndex}`,
+      symbol: event.symbol,
+      wordIndex: event.wordIndex,
+      letterIndex: event.letterIndex,
+      symbolIndex: event.symbolIndex,
+    })
+  }
+  return words
+})
+
+const showTokens = computed(() => timeline.value !== null && tokenWords.value.length > 0)
+
+const activeSymbolKey = computed<string | null>(() => {
+  const event = activeEvent.value
+  if (!event || !event.symbol) {
+    return null
+  }
+  return `${event.wordIndex}:${event.letterIndex}:${event.symbolIndex}`
+})
+
+const activeLetterKey = computed<string | null>(() => {
+  const event = activeEvent.value
+  if (!event || !timeline.value || !Array.isArray(timeline.value.events)) {
+    return null
+  }
+  if (event.symbol) {
+    return `${event.wordIndex}:${event.letterIndex}`
+  }
+  // A pause holds the highlight on the preceding letter: find the previous tone.
+  const index = timeline.value.events.findIndex(
+    (candidate) => candidate.startMs === event.startMs && candidate.endMs === event.endMs && candidate.kind === event.kind,
+  )
+  for (let position = index - 1; position >= 0; position -= 1) {
+    const previous = timeline.value.events[position]
+    if (previous?.symbol) {
+      return `${previous.wordIndex}:${previous.letterIndex}`
+    }
+  }
+  return null
+})
 
 const validation = computed(() => {
   if (!props.dictionary || input.value.trim() === '') {
@@ -102,6 +186,7 @@ async function handleEncode(): Promise<void> {
 
   isEncoding.value = true
   morseOutput.value = ''
+  timeline.value = null
   releaseAudio()
   try {
     const response = await encodeText(input.value)
@@ -114,11 +199,21 @@ async function handleEncode(): Promise<void> {
 
     isAudioLoading.value = true
     try {
-      const audioBlob = await fetchEncodeSound(input.value)
-      audioUrl.value = URL.createObjectURL(audioBlob)
-      sendStatus('Text encoded. Morse audio is ready for playback.', 'success')
-    } catch (error: unknown) {
-      sendStatus(`${errorMessage(error)} Morse output is available, but audio generation failed.`, 'error')
+      const [soundResult, syncResult] = await Promise.allSettled([
+        fetchEncodeSound(input.value),
+        fetchEncodeSync(input.value),
+      ])
+      if (syncResult.status === 'fulfilled') {
+        timeline.value = syncResult.value
+      } else {
+        timeline.value = null
+      }
+      if (soundResult.status === 'fulfilled') {
+        audioUrl.value = URL.createObjectURL(soundResult.value)
+        sendStatus('Text encoded. Morse audio is ready for playback.', 'success')
+      } else {
+        sendStatus(`${errorMessage(soundResult.reason)} Morse output is available, but audio generation failed.`, 'error')
+      }
     } finally {
       isAudioLoading.value = false
     }
@@ -186,7 +281,33 @@ onBeforeUnmount(releaseAudio)
 
     <div class="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-950 p-3 rounded-lg">
       <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Morse Code Output</h3>
-      <pre class="whitespace-pre-wrap font-mono text-lg text-gray-900 dark:text-gray-100 min-h-[50px]" aria-label="Encoded Morse code result" aria-live="polite">{{ morseOutput || 'Your Morse code will appear here.' }}</pre>
+      <div
+        v-if="showTokens"
+        class="whitespace-pre-wrap font-mono text-lg text-gray-900 dark:text-gray-100 min-h-[50px]"
+        aria-label="Encoded Morse code result"
+        aria-live="polite"
+      >
+        <template v-for="(word, wordPosition) in tokenWords" :key="word.wordIndex">
+          <template v-for="(letter, letterPosition) in word.letters" :key="letter.letterIndex">
+            <span
+              class="morse-letter rounded-sm"
+              :class="activeLetterKey === `${word.wordIndex}:${letter.letterIndex}` ? 'bg-blue-100 dark:bg-blue-900' : ''"
+              :data-letter-active="activeLetterKey === `${word.wordIndex}:${letter.letterIndex}`"
+            >
+              <span
+                v-for="token in letter.symbols"
+                :key="token.key"
+                class="morse-symbol rounded-[2px] px-px"
+                :class="activeSymbolKey === token.key ? 'bg-blue-600 font-bold text-white dark:bg-amber-400 dark:text-gray-950' : ''"
+                :data-active="activeSymbolKey === token.key"
+              >{{ token.symbol }}</span>
+            </span>
+            <span v-if="letterPosition < word.letters.length - 1" aria-hidden="true"> </span>
+          </template>
+          <span v-if="wordPosition < tokenWords.length - 1" aria-hidden="true">    </span>
+        </template>
+      </div>
+      <pre v-else class="whitespace-pre-wrap font-mono text-lg text-gray-900 dark:text-gray-100 min-h-[50px]" aria-label="Encoded Morse code result" aria-live="polite">{{ morseOutput || 'Your Morse code will appear here.' }}</pre>
       <div v-if="audioUrl" class="mt-4 rounded-lg border border-blue-100 dark:border-blue-900 bg-blue-50 dark:bg-blue-950 p-4">
         <label for="morse-audio-player" class="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300 mb-2">
           Morse Audio Playback

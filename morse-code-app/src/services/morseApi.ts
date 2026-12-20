@@ -9,6 +9,25 @@ export interface DecodeResponse {
   skippedTokens: string[]
 }
 
+export type TimedEventKind = 'DOT' | 'DASH' | 'PAUSE_SYMBOL' | 'PAUSE_LETTER' | 'PAUSE_WORD'
+
+export interface TimedEvent {
+  kind: TimedEventKind
+  symbol: string | null
+  startMs: number
+  endMs: number
+  wordIndex: number
+  letterIndex: number
+  symbolIndex: number
+}
+
+export interface EncodeSyncResponse {
+  morse: string
+  unitMs: number
+  durationMs: number
+  events: TimedEvent[]
+}
+
 export class MorseApiError extends Error {
   readonly status: number | null
 
@@ -93,6 +112,11 @@ export function encodeText(text: string): Promise<EncodeResponse> {
 /** Sends Morse code to the backend decoder and returns decoded text and skipped tokens. */
 export function decodeMorse(morse: string): Promise<DecodeResponse> {
   return postJson<DecodeResponse>('/api/decode', { morse })
+}
+
+/** Requests the timed playback timeline used to highlight Morse symbols in sync with the audio. */
+export function fetchEncodeSync(text: string): Promise<EncodeSyncResponse> {
+  return postJson<EncodeSyncResponse>('/api/encode-sync', { text })
 }
 
 /** Requests the complete Morse audio as an MP3 Blob. */
