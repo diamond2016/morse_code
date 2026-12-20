@@ -13,7 +13,7 @@
 
     <groupId>it.diamondnet</groupId>
     <artifactId>morse-code</artifactId>
-    <version>1.0.0</version>
+    <version>1.1.0</version>
     <name>morse-code</name>
     <description>Morse code encoder/decoder backend (ported from the Python project)</description>
 

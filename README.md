@@ -8,12 +8,19 @@ frontend provides a responsive, accessible web UI for all three operations.
 The backend is a port of an original Python project and follows the ITU Morse
 timing rules.
 
+**Status:** v1.1.0 — the current release, containing the synchronized
+audio-highlighting feature described below. See
+[What's new in v1.1.0](#whats-new-in-v110).
+
 ## Features
 
 - **Text → Morse** — encode text to Morse code.
 - **Morse → Text** — decode Morse code, reporting any tokens it cannot map.
 - **Text → Audio** — encode text to a raw MP3 stream using the standard Morse
   timing (dot, dash, and the symbol / letter / word pauses).
+- **Timed timeline** — encode text to a JSON playback timeline
+  (`/api/encode-sync`) derived from the same clip sequence as the MP3, so the
+  UI can highlight each symbol in sync with the audio.
 - **Complete dictionary** — the full ITU table (A–Z, 0–9 and the symbols
   `+ - = ( ) ' ! , . / : ; ? @`) loaded once from `morse.json`.
 - **OpenAPI / Swagger UI** — interactive docs at `/swagger-ui.html`.
@@ -28,8 +35,20 @@ timing rules.
 | Runtime | Java 25, Spring Boot 4.2 |
 | HTTP | Spring Web |
 | Documentation | Springdoc OpenAPI / Swagger UI |
-| Build | Maven (Checkstyle, Lombok) |
+| Build | Maven (Checkstyle, Lombok, JaCoCo) |
 | Frontend | Vue 3 + TypeScript + Tailwind CSS 4 (see [Frontend](#frontend)) |
+
+## What's new in v1.1.0
+
+- **Synchronized audio highlighting** — new `POST /api/encode-sync` endpoint
+  (`MorseSyncService`) returns a timed event timeline built from the same clip
+  sequence as `encode-sound`, and the Vue UI (`useMorseSync`) highlights each
+  Morse symbol in sync with playback. If the timeline request fails, audio
+  still plays as before.
+- **Coverage reporting** — `./mvnw verify` now also generates a JaCoCo report
+  at `target/site/jacoco/` (informational only; no minimum-coverage gate).
+- **Versions** — backend (`pom.xml`) and frontend (`package.json`) bumped from
+  `1.0.0` to `1.1.0`.
 
 ## API
 
@@ -131,16 +150,16 @@ morse-code/
 │   ├── MorseCodeApplication.java        # Spring Boot entry point
 │   ├── core/                            # Dictionary, services, domain
 │   │   ├── MorseDictionary.java         # Loads morse.json once (insertion-ordered)
-│   │   ├── service/                     # MorseService, MorseSoundService
-│   │   └── audio/                       # SoundClips, MorseSoundEncoder
+│   │   ├── service/                     # MorseService, MorseSoundService, MorseSyncService
+│   │   └── audio/                       # SoundClips, SoundClip, TimedClip, MorseSoundEncoder, AudioMixer
 │   └── web/
 │       ├── controller/                  # MorseController (REST endpoints)
-│       ├── dto/                         # Request/response records
+│       ├── dto/                         # Request/response records (incl. EncodeSyncResponse, TimedEvent)
 │       └── exception/                   # Global error handling
 ├── src/main/resources/
 │   ├── application.yml                  # Server port, Swagger UI, logging
 │   ├── morse.json                       # Morse table (source of truth)
-│   └── sounds/                          # 5 pre-recorded MP3 clips
+│   └── sounds/                          # 5 pre-recorded MP3 clips (the only ones loaded at runtime)
 └── src/test/java/...                    # Unit and integration tests
 ```
 
@@ -153,9 +172,11 @@ morse-code/
 # Run the tests
 ./mvnw test
 
-# Full build (compiles, runs tests, Checkstyle)
+# Full build (compiles, runs tests, Checkstyle, JaCoCo report)
 ./mvnw verify
 ```
+
+`./mvnw verify` writes the coverage report to `target/site/jacoco/index.html`.
 
 ## Dictionary and sounds
 
@@ -207,11 +228,12 @@ morse-code-app/src/
 │   ├── Encode.vue                 # Text → Morse, with optional audio playback
 │   ├── Decode.vue                 # Morse → Text
 │   └── InfoView.vue               # Colored status banner
+├── composables/useMorseSync.ts    # Syncs highlighting with audio playback
 ├── services/morseApi.ts           # Typed API client (fetch wrapper)
 ├── utils/morseValidation.ts       # Client-side input validation
 ├── router/index.ts                # Vue Router setup
 ├── types.ts                       # Shared types
-└── __tests__/                     # Vitest specs (app, service, utils)
+└── __tests__/                     # Vitest specs, co-located per module
 ```
 
 ### Highlights

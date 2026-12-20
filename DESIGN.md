@@ -4,6 +4,9 @@ System design notes for the Morse Code Converter: a Spring Boot backend that
 encodes and decodes text and Morse, renders Morse as playable MP3 audio, and a
 Vue 3 frontend that drives it through a web UI.
 
+**Status:** v1.1.0 — current release, including the synchronized
+audio-highlighting feature (`/api/encode-sync` + `useMorseSync`).
+
 ## Backend
 
 ### Technology Stack
@@ -13,7 +16,7 @@ Vue 3 frontend that drives it through a web UI.
 | Runtime | Java 25, Spring Boot 4.2 |
 | HTTP | Spring Web |
 | Documentation | Springdoc OpenAPI / Swagger UI |
-| Build | Maven (Checkstyle, Lombok) |
+| Build | Maven (Checkstyle, Lombok, JaCoCo) |
 
 ### API Endpoints
 
@@ -31,6 +34,17 @@ which returns a raw MP3 byte stream.
 The dictionary is loaded once at startup from `morse.json` into an
 insertion-ordered map and is the single source of truth for symbol codes.
 
+### Synchronized timeline
+
+`POST /api/encode-sync` is backed by `MorseSyncService`, which walks the same
+`MorseSoundEncoder.timeline(...)` clip sequence used to mix the MP3 in
+`MorseSoundService` and accumulates half-open millisecond intervals from each
+clip's `units()` at `UNIT_MS = 100`. No audio bytes are produced, so the
+timeline cannot drift from what is heard; `encode-sound` and `encode-sync`
+share the sequencer instead of duplicating the timing logic. Coverage for the
+backend is reported (informationally, without a gate) by JaCoCo during
+`./mvnw verify`.
+
 ### Package layout
 
 ```
@@ -40,11 +54,11 @@ src/main/java/it/diamondnet/morse_code/
 │   ├── MorseDictionary.java         # Loads morse.json once (insertion-ordered)
 │   ├── DecodeResult.java            # Decode output (text + skipped tokens)
 │   ├── exception/MorseException.java
-│   ├── service/                     # MorseService, MorseSoundService
-│   └── audio/                       # SoundClips, MorseSoundEncoder, AudioMixer
+│   ├── service/                     # MorseService, MorseSoundService, MorseSyncService
+│   └── audio/                       # SoundClips, SoundClip, TimedClip, MorseSoundEncoder, AudioMixer
 └── web/
     ├── controller/                  # MorseController (REST endpoints)
-    ├── dto/                         # Request/response records + ApiError
+    ├── dto/                         # Request/response records (incl. EncodeSyncResponse, TimedEvent) + ApiError
     └── exception/                   # GlobalExceptionHandler
 ```
 
@@ -81,17 +95,18 @@ highlights, and a `null` timeline falls back to the plain `<pre>` rendering.
 ## Structure
 
 ```
-├── pom.xml                          # Maven build (Spring Boot 4.2, Java 25)
+├── pom.xml                          # Maven build (Spring Boot 4.2, Java 25, Checkstyle, JaCoCo)
 ├── morse-code-app/                    # Vue 3 + TypeScript + Tailwind CSS 4
 │   ├── package.json
 │   ├── vite.config.ts
 │   └── src/
 │       ├── components/                # App, header, Encode, Decode, InfoView
+│       ├── composables/useMorseSync.ts  # Audio-synced highlighting
 │       ├── services/morseApi.ts       # Typed API client
 │       ├── utils/morseValidation.ts   # Client-side validation
 │       ├── router/index.ts
 │       ├── types.ts
-│       └── __tests__/                 # Vitest specs
+│       └── __tests__/                 # Vitest specs, co-located per module
 ├── src/main/java/it/diamondnet/morse_code/
 │   ├── MorseCodeApplication.java
 │   ├── core/                          # Dictionary, services, audio
@@ -99,7 +114,7 @@ highlights, and a `null` timeline falls back to the plain `<pre>` rendering.
 ├── src/main/resources/
 │   ├── application.yml                # Server port, Swagger UI, logging
 │   ├── morse.json                     # Morse table (source of truth)
-│   └── sounds/                        # Pre-recorded MP3/WAV clips
+│   └── sounds/                        # Pre-recorded MP3 clips (only the five numbered ones are loaded)
 └── src/test/java/...                  # Unit and integration tests
 ```
 

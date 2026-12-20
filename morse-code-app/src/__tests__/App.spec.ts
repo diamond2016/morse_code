@@ -26,8 +26,7 @@ describe('App', () => {
     expect(wrapper.text()).toContain('Encode')
     expect(wrapper.text()).toContain('Decode')
     expect(wrapper.text()).toContain('Ready for encoding and decoding.')
-    expect(fetchMock).toHaveBeenCalledOnce()
-    expect(fetchMock).toHaveBeenCalledWith('/api/dictionary', { method: 'GET' })
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/dictionary', { method: 'GET' })
   })
 
   it('reports dictionary load failures and keeps encoding unavailable', async () => {
