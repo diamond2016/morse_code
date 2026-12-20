@@ -219,6 +219,31 @@ Rules intentionally **excluded** to avoid noise on Spring-annotated code:
 Install the **Checkstyle-IDEA** plugin (IntelliJ) or the **Checkstyle for Java** extension (VS Code)
 and point them at `config/checkstyle/checkstyle.xml` for live in-editor feedback.
 
+## Test Coverage (JaCoCo)
+
+JaCoCo is configured in `pom.xml` via `jacoco-maven-plugin` (0.8.15): the `prepare-agent`
+goal instruments the test JVM and the `report` goal, bound to the `verify` phase, generates
+the coverage report. There is currently no `check` goal and no minimum-coverage rules, so
+coverage is **informational only** — it never fails the build.
+
+### When a new release is generated
+
+- Run `./mvnw verify` to build, run the tests, and regenerate the report. Do not rely on a
+  stale report left in `target/` from an earlier build.
+- Analyze the fresh report at `target/site/jacoco/index.html` (with `jacoco.csv` /
+  `jacoco.xml` for machine-readable totals) and summarize the overall and per-package/class
+  line and branch coverage, explicitly flagging uncovered or partially covered code —
+  especially code added or changed for the release, and missed branches in error handling
+  and edge cases.
+- Distinguish real gaps from excluded code: `**/config/**`, `**/dto/**`, `**/model/**`, and
+  `**/*Application.class` are excluded from measurement, so do not report missing coverage
+  for them as a problem.
+- Surface any notable gaps or regressions in the release summary and, where appropriate,
+  recommend tests to close them. Do not block a release solely on a coverage number, and do
+  not present a threshold (for example, 80%) as a requirement until a `check` goal with
+  explicit rules is added. Adding such a gate is a deliberate `build` change, not part of a
+  routine coverage review.
+
 ## TypeScript and Vue 3 Frontend Best Practices (2026 Standards)
 
 When developing or modifying the Vue 3 + TypeScript frontend located in `morse-code-app/`, follow these modern idiomatic guidelines:
