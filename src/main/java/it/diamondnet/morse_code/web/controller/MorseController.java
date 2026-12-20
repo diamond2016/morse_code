@@ -4,10 +4,12 @@ import it.diamondnet.morse_code.core.DecodeResult;
 import it.diamondnet.morse_code.core.MorseDictionary;
 import it.diamondnet.morse_code.core.service.MorseService;
 import it.diamondnet.morse_code.core.service.MorseSoundService;
+import it.diamondnet.morse_code.core.service.MorseSyncService;
 import it.diamondnet.morse_code.web.dto.DecodeRequest;
 import it.diamondnet.morse_code.web.dto.DecodeResponse;
 import it.diamondnet.morse_code.web.dto.EncodeRequest;
 import it.diamondnet.morse_code.web.dto.EncodeResponse;
+import it.diamondnet.morse_code.web.dto.EncodeSyncResponse;
 
 import jakarta.validation.Valid;
 import java.util.Map;
@@ -32,6 +34,7 @@ public class MorseController {
     private final MorseDictionary morseDictionary;
     private final MorseService morseService;
     private final MorseSoundService morseSoundService;
+    private final MorseSyncService morseSyncService;
 
     /**
      * Creates a controller for the Morse API endpoints.
@@ -39,11 +42,14 @@ public class MorseController {
      * @param morseDictionary    the canonical symbol-to-code table
      * @param morseService       the encode/decode service
      * @param morseSoundService  the Morse audio service
+     * @param morseSyncService   the Morse audio timeline service
      */
-    public MorseController(MorseDictionary morseDictionary, MorseService morseService, MorseSoundService morseSoundService) {
+    public MorseController(MorseDictionary morseDictionary, MorseService morseService, MorseSoundService morseSoundService,
+                           MorseSyncService morseSyncService) {
         this.morseDictionary = morseDictionary;
         this.morseService = morseService;
         this.morseSoundService = morseSoundService;
+        this.morseSyncService = morseSyncService;
     }
 
     /**
@@ -84,6 +90,28 @@ public class MorseController {
             content = @Content(mediaType = "audio/mpeg", schema = @Schema(type = "string", format = "binary")))
     public byte[] encodeSound(@Valid @RequestBody EncodeRequest request) {
         return morseSoundService.encodeSound(request.getText());
+    }
+
+    /**
+     * Encodes plain text into a synchronized Morse playback timeline.
+     *
+     * <p>The timeline describes the same clip sequence played by {@code POST /api/encode-sound},
+     * so a client can fetch both in parallel and highlight the Morse text while the audio plays.
+     * The time unit is fixed at 100 ms; a speed parameter is not supported yet, since the
+     * pre-recorded clips have fixed durations.</p>
+     *
+     * @param request the text to encode
+     * @return the Morse representation and its timed playback events
+     */
+    @PostMapping("/encode-sync")
+    @Operation(summary = "Encode text to a synchronized Morse audio timeline",
+            description = "Returns the Morse code and the timed events that synchronize text highlighting "
+                    + "with the MP3 from POST /api/encode-sound. The time unit is fixed at 100 ms; "
+                    + "a speed parameter is not supported yet.")
+    @ApiResponse(responseCode = "200", description = "The synchronized timeline",
+            content = @Content(schema = @Schema(implementation = EncodeSyncResponse.class)))
+    public EncodeSyncResponse encodeSync(@Valid @RequestBody EncodeRequest request) {
+        return morseSyncService.encodeSync(request.getText());
     }
 
     /**

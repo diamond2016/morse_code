@@ -69,6 +69,55 @@ class MorseControllerTest {
     }
 
     @Test
+    void encodeSyncReturnsTimeline() throws Exception {
+        EncodeRequest request = new EncodeRequest();
+        request.setText("HI");
+
+        mockMvc.perform(post("/api/encode-sync")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.morse").value(".... .."))
+                .andExpect(jsonPath("$.unitMs").value(100))
+                .andExpect(jsonPath("$.durationMs").value(1300))
+                .andExpect(jsonPath("$.events.length()").value(11))
+                .andExpect(jsonPath("$.events[0].kind").value("DOT"))
+                .andExpect(jsonPath("$.events[0].symbol").value("."))
+                .andExpect(jsonPath("$.events[0].startMs").value(0))
+                .andExpect(jsonPath("$.events[0].endMs").value(100))
+                .andExpect(jsonPath("$.events[1].kind").value("PAUSE_SYMBOL"))
+                .andExpect(jsonPath("$.events[1].startMs").value(100))
+                .andExpect(jsonPath("$.events[1].endMs").value(200))
+                .andExpect(jsonPath("$.events[7].kind").value("PAUSE_LETTER"))
+                .andExpect(jsonPath("$.events[7].startMs").value(700))
+                .andExpect(jsonPath("$.events[7].endMs").value(1000))
+                .andExpect(jsonPath("$.events[10].kind").value("DOT"))
+                .andExpect(jsonPath("$.events[10].endMs").value(1300));
+    }
+
+    @Test
+    void encodeSyncRejectsBlankText() throws Exception {
+        EncodeRequest request = new EncodeRequest();
+        request.setText("");
+
+        mockMvc.perform(post("/api/encode-sync")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void encodeSyncRejectsNoEncodableCharacters() throws Exception {
+        EncodeRequest request = new EncodeRequest();
+        request.setText("~~~");
+
+        mockMvc.perform(post("/api/encode-sync")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void encodeSoundRejectsBlankText() throws Exception {
         EncodeRequest request = new EncodeRequest();
         request.setText("");
