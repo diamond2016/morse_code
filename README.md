@@ -223,6 +223,11 @@ morse-code-app/src/
   validate input client-side before every request.
 - **Audio playback** — encode can fetch the MP3 stream and play it through an
   embedded `<audio>` player, with object-URL cleanup on unmount.
+- **Synchronized highlighting** — when "Play sound" is on, the UI also fetches the
+  `/api/encode-sync` timeline and highlights each Morse symbol (with its letter
+  tinted through pauses) in sync with the audio, driven by
+  `requestAnimationFrame` over `audio.currentTime` (`src/composables/useMorseSync.ts`).
+  If the timeline request fails, audio still plays exactly as before.
 - **Responsive & accessible** — a two-panel grid that stacks on mobile, ARIA
   roles/labels, and light/dark theming via Tailwind `dark:` variants.
 - **Tests & linting** — Vitest unit tests plus ESLint/Oxlint and Prettier.

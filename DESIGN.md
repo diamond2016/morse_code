@@ -71,6 +71,13 @@ status and backend message for both JSON and `audio/mpeg` responses. On mount,
 `MainView.vue` fetches `/api/dictionary` once and uses it to validate input
 client-side before every request.
 
+When "Play sound" is on, `Encode.vue` fetches `/api/encode-sound` and
+`/api/encode-sync` in parallel (`Promise.allSettled`, so either failure degrades
+gracefully). `src/composables/useMorseSync.ts` drives highlighting from
+`requestAnimationFrame` over `HTMLAudioElement.currentTime`, binary-searching the
+timeline events; pauses keep the previous letter tinted, `ended` clears all
+highlights, and a `null` timeline falls back to the plain `<pre>` rendering.
+
 ## Structure
 
 ```
