@@ -115,11 +115,14 @@ public class AudioMixerImpl implements AudioMixer {
      * back. The target rate resamples any clip recorded at a different sample rate to
      * {@code 44100&nbsp;Hz} so all clips line up.</p>
      *
+     * <p>Package-private so the calibration test can measure decoded durations through the exact
+     * path {@link #mix(List)} uses.</p>
+     *
      * @param clip the clip to decode
      * @return the little-endian signed 16-bit samples (never {@code null})
      * @throws MorseException if the clip cannot be decoded
      */
-    private short[] decodePcm(SoundClip clip) {
+    short[] decodePcm(SoundClip clip) {
         AudioAttributes audio = new AudioAttributes();
         audio.setCodec("pcm_s16le");
         audio.setSamplingRate(SAMPLE_RATE);
