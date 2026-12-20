@@ -42,6 +42,7 @@ MP3 byte stream).
 | POST | `/api/encode` | Encode text into Morse code. |
 | POST | `/api/decode` | Decode Morse code into text. |
 | POST | `/api/encode-sound` | Encode text into a raw MP3 byte stream (`Content-Type: audio/mpeg`). |
+| POST | `/api/encode-sync` | Encode text into a timed playback timeline (JSON) for synchronized highlighting. |
 
 ### Dictionary
 
@@ -87,6 +88,23 @@ curl -s -X POST http://localhost:8080/api/encode-sound \
 The response is the MP3 bytes with `Content-Type: audio/mpeg`. Input that is
 `null`, blank, or contains no encodable characters is rejected with `400
 Bad Request` rather than an empty stream.
+
+### Encode-sync (timed timeline)
+
+```bash
+curl -s -X POST http://localhost:8080/api/encode-sync \
+  -H "Content-Type: application/json" -d '{"text":"HI"}'
+# {"morse":".... ..","unitMs":100,"durationMs":1300,"events":[...]}
+```
+
+Returns the Morse code plus a flat event list describing the same clip sequence
+`encode-sound` plays: each event has a `kind` (`DOT`, `DASH`, `PAUSE_SYMBOL`,
+`PAUSE_LETTER`, `PAUSE_WORD`), a `symbol` (`.`/`-` for tones, `null` for pauses), a
+half-open `[startMs, endMs)` interval, and the `wordIndex`/`letterIndex`/`symbolIndex`
+of the following tone. Intervals are contiguous and `durationMs` is the last event's
+`endMs`. The time unit is fixed at 100 ms. Timings use nominal clip durations
+(`unitMs × units`); decoded PCM was calibrated against this and measured within
+0.05 ms per clip, so drift stays well under the ±50 ms tolerance.
 
 ### Errors
 

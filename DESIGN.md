@@ -26,6 +26,7 @@ which returns a raw MP3 byte stream.
 | POST | `/api/encode` | Encode text into Morse code. |
 | POST | `/api/decode` | Decode Morse code into text, reporting skipped tokens. |
 | POST | `/api/encode-sound` | Encode text into a raw MP3 byte stream (`Content-Type: audio/mpeg`). |
+| POST | `/api/encode-sync` | Encode text into a timed playback timeline (JSON) for synchronized highlighting. |
 
 The dictionary is loaded once at startup from `morse.json` into an
 insertion-ordered map and is the single source of truth for symbol codes.
