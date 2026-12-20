@@ -2,6 +2,10 @@
 
 Instructions for AI agents and contributors working in this repository.
 
+## General - self improvement
+
+During developments, at every significsant commit, if a new good best practise, that can be of general use, emerges, write down in a general way in this file, in order to be used for the next sessions.
+
 ## Java Source Code Documentation
 
 Use Javadoc to document every public and protected class, interface, enum, record, constructor, and method. Document package-private code when its purpose or behavior is not obvious from the implementation. Comments must explain the contract and the reason behind non-obvious decisions, not repeat the code.
