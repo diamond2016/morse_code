@@ -1,4 +1,4 @@
-package it.diamondnet.morse_code.core;
+package it.diamondnet.morse_code.web.dto;
 
 /**
  * Outcome of a decode operation: the decoded text plus any Morse tokens that could

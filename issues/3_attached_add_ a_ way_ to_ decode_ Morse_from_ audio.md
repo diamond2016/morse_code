@@ -389,7 +389,7 @@ public class MorseEnvelopeDetectorImpl implements MorseEnvelopeDetector {
 ```java
 package it.diamondnet.morse_code.core.audio.impl;
 
-import it.diamondnet.morse_code.core.DecodeResult;
+import it.diamondnet.morse_code.web.dto.DecodeResult;
 import it.diamondnet.morse_code.core.audio.MorseAudioPreprocessor;
 import it.diamondnet.morse_code.core.audio.MorseEnvelopeDetector;
 import it.diamondnet.morse_code.core.exception.MorseException;
@@ -566,21 +566,19 @@ public class MorseAudioDecoderServiceImpl implements MorseAudioDecoderService {
 
 ---
 
-### Next session: expose audio decoding through the controller
+### Controller implementation
 
-The service pipeline exists, but `MorseController` does not yet expose it. The next session should
-add a `POST /api/decode-sound` endpoint (the controller is already mapped under `/api`) that calls
-the existing `MorseAudioDecoderService.decodeAudio(File source, int targetFreqHz)` method.
+`MorseController` exposes the service as `POST /api/decode-sound` using multipart form data. The
+required `source` field contains the uploaded audio file; optional `targetFreqHz` specifies the CW
+tone center frequency in Hz and defaults to `600`. Accepted frequencies range from `1` to `3950`
+Hz. The endpoint stages the upload as a temporary `File`, passes it to
+`MorseAudioDecoderService.decodeAudio(File source, int targetFreqHz)`, and deletes the temporary
+upload in a `finally` block after decoding succeeds or fails. The response reuses `DecodeResponse`
+to return decoded text and skipped tokens.
 
-The endpoint should accept an uploaded audio file and the target CW frequency, stage the upload as a
-temporary `File` for the service, and return the decoded text and skipped tokens. The existing
-`DecodeResponse` has those fields and may be reused. Decide and document the multipart parameter
-names, frequency default/validation, and temporary-upload cleanup policy when implementing the
-controller. Do not treat this endpoint as implemented: it is planned work for the next session.
-
-The decoder currently creates a cleaned intermediate WAV with `Files.createTempFile(...)` and
-marks it for deletion on JVM exit. The controller's upload file is a separate resource and should
-be cleaned up according to its chosen lifecycle policy.
+The service still creates a separate cleaned intermediate WAV with `Files.createTempFile(...)` and
+marks that file for deletion on JVM exit; this is independent of the controller's promptly deleted
+upload file.
 
 Keep new controller code aligned with the repository's Javadoc, validation, and Checkstyle guidance
 in `AGENTS.md`.

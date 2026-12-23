@@ -114,6 +114,17 @@ export function decodeMorse(morse: string): Promise<DecodeResponse> {
   return postJson<DecodeResponse>('/api/decode', { morse })
 }
 
+/** Uploads an audio file to decode Morse and returns decoded text and skipped tokens. */
+export function decodeAudio(file: File, targetFreqHz = 600): Promise<DecodeResponse> {
+  const formData = new FormData()
+  formData.append('source', file)
+  formData.append('targetFreqHz', String(targetFreqHz))
+  return requestJson<DecodeResponse>('/api/decode-sound', {
+    method: 'POST',
+    body: formData,
+  })
+}
+
 /** Requests the timed playback timeline used to highlight Morse symbols in sync with the audio. */
 export function fetchEncodeSync(text: string): Promise<EncodeSyncResponse> {
   return postJson<EncodeSyncResponse>('/api/encode-sync', { text })

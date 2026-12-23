@@ -1,18 +1,31 @@
 package it.diamondnet.morse_code.web.controller;
 
+import it.diamondnet.morse_code.core.service.MorseAudioDecoderService;
 import it.diamondnet.morse_code.web.dto.DecodeRequest;
+import it.diamondnet.morse_code.web.dto.DecodeResult;
 import it.diamondnet.morse_code.web.dto.EncodeRequest;
 
+import java.io.File;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -30,6 +43,9 @@ class MorseControllerTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @MockitoBean
+    private MorseAudioDecoderService morseAudioDecoderService;
 
     /** HTTP status code returned when a request is rejected as bad. */
     private static final int BAD_REQUEST_STATUS = 400;
@@ -139,6 +155,36 @@ class MorseControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.text").value("HI"))
                 .andExpect(jsonPath("$.skippedTokens[0]").value("..-...."));
+    }
+
+    @Test
+    void decodeSoundAcceptsUploadedAudioAndDeletesTemporaryFile() throws Exception {
+        byte[] audioBytes = {1, 2, 3};
+        MockMultipartFile source = new MockMultipartFile("source", "tone.wav", "audio/wav", audioBytes);
+        when(morseAudioDecoderService.decodeAudio(any(File.class), eq(600)))
+                .thenAnswer(invocation -> {
+                    File uploadedFile = invocation.getArgument(0);
+                    assertThat(uploadedFile).exists();
+                    assertThat(uploadedFile.length()).isEqualTo(audioBytes.length);
+                    return new DecodeResult("HI", List.of("..-...."));
+                });
+
+        mockMvc.perform(multipart("/api/decode-sound").file(source))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.text").value("HI"))
+                .andExpect(jsonPath("$.skippedTokens[0]").value("..-...."));
+
+        ArgumentCaptor<File> uploadedFile = ArgumentCaptor.forClass(File.class);
+        verify(morseAudioDecoderService).decodeAudio(uploadedFile.capture(), eq(600));
+        assertThat(uploadedFile.getValue()).doesNotExist();
+    }
+
+    @Test
+    void decodeSoundRejectsFrequencyOutsideSupportedRange() throws Exception {
+        MockMultipartFile source = new MockMultipartFile("source", "tone.wav", "audio/wav", new byte[]{1});
+
+        mockMvc.perform(multipart("/api/decode-sound").file(source).param("targetFreqHz", "0"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

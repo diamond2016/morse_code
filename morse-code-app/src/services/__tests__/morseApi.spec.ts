@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { decodeMorse, encodeText, fetchDictionary, fetchEncodeSound, fetchEncodeSync, MorseApiError } from '../morseApi'
+import { decodeAudio, decodeMorse, encodeText, fetchDictionary, fetchEncodeSound, fetchEncodeSync, MorseApiError } from '../morseApi'
 
 const fetchMock = vi.fn<typeof fetch>()
 
@@ -86,6 +86,23 @@ describe('morseApi', () => {
       method: 'POST',
       body: JSON.stringify({ text: 'HI' }),
     }))
+  })
+
+  it('uploads audio and target frequency as multipart form data', async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ text: 'HI', skippedTokens: [] }), {
+      headers: { 'Content-Type': 'application/json' },
+    }))
+    const file = new File(['audio'], 'tone.wav', { type: 'audio/wav' })
+
+    await expect(decodeAudio(file, 700)).resolves.toEqual({ text: 'HI', skippedTokens: [] })
+
+    const request = fetchMock.mock.calls[0]?.[1]
+    expect(fetchMock).toHaveBeenCalledWith('/api/decode-sound', expect.objectContaining({ method: 'POST' }))
+    expect(request?.headers).toBeUndefined()
+    expect(request?.body).toBeInstanceOf(FormData)
+    const formData = request?.body as FormData
+    expect(formData.get('source')).toBe(file)
+    expect(formData.get('targetFreqHz')).toBe('700')
   })
 
   it('surfaces encode-sync HTTP failures as MorseApiError', async () => {

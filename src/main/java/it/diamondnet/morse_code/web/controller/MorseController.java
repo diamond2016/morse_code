@@ -1,24 +1,35 @@
 package it.diamondnet.morse_code.web.controller;
 
-import it.diamondnet.morse_code.core.DecodeResult;
 import it.diamondnet.morse_code.core.MorseDictionary;
+import it.diamondnet.morse_code.core.exception.MorseException;
+import it.diamondnet.morse_code.core.service.MorseAudioDecoderService;
 import it.diamondnet.morse_code.core.service.MorseService;
 import it.diamondnet.morse_code.core.service.MorseSoundService;
 import it.diamondnet.morse_code.core.service.MorseSyncService;
 import it.diamondnet.morse_code.web.dto.DecodeRequest;
 import it.diamondnet.morse_code.web.dto.DecodeResponse;
+import it.diamondnet.morse_code.web.dto.DecodeResult;
+import it.diamondnet.morse_code.web.dto.DecodeSoundRequest;
 import it.diamondnet.morse_code.web.dto.EncodeRequest;
 import it.diamondnet.morse_code.web.dto.EncodeResponse;
 import it.diamondnet.morse_code.web.dto.EncodeSyncResponse;
 
-import jakarta.validation.Valid;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
+
+import jakarta.validation.Valid;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -27,30 +38,19 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * REST endpoints exposing the Morse encoder/decoder.
  */
+@RequiredArgsConstructor
 @RestController
 @RequestMapping("/api")
 public class MorseController {
+
+    private static final int DEFAULT_TARGET_FREQUENCY_HZ = 600;
+    private static final int MAX_TARGET_FREQUENCY_HZ = 3950;
 
     private final MorseDictionary morseDictionary;
     private final MorseService morseService;
     private final MorseSoundService morseSoundService;
     private final MorseSyncService morseSyncService;
-
-    /**
-     * Creates a controller for the Morse API endpoints.
-     *
-     * @param morseDictionary    the canonical symbol-to-code table
-     * @param morseService       the encode/decode service
-     * @param morseSoundService  the Morse audio service
-     * @param morseSyncService   the Morse audio timeline service
-     */
-    public MorseController(MorseDictionary morseDictionary, MorseService morseService, MorseSoundService morseSoundService,
-                           MorseSyncService morseSyncService) {
-        this.morseDictionary = morseDictionary;
-        this.morseService = morseService;
-        this.morseSoundService = morseSoundService;
-        this.morseSyncService = morseSyncService;
-    }
+    private final MorseAudioDecoderService morseAudioDecoderService;
 
     /**
      * Returns the canonical symbol-to-code table used by the encoder and decoder.
@@ -126,5 +126,45 @@ public class MorseController {
     public DecodeResponse decode(@Valid @RequestBody DecodeRequest request) {
         DecodeResult result = morseService.decode(request.getMorse());
         return new DecodeResponse(result.text(), result.skippedTokens());
+    }
+
+    /**
+     * Decodes the uploaded audio using the requested tone frequency.
+     *
+     * <p>The multipart {@code source} is staged as a temporary file for the service and deleted
+     * after decoding, including when decoding fails. An omitted {@code targetFreqHz} defaults to
+     * 600 Hz; accepted frequencies range from 1 to 3950 Hz.</p>
+     *
+     * @param request the multipart upload and optional target tone frequency
+     * @return the decoded text and any skipped tokens
+     * @throws IOException if the upload cannot be staged or its temporary file cannot be deleted
+     */
+    @PostMapping(value = "/decode-sound", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Decode Morse code from an audio file",
+            description = "Accepts multipart field 'source' and optional 'targetFreqHz' (default 600 Hz; range 1–3950 Hz). "
+                    + "The staged upload is deleted after decoding.")
+    @ApiResponse(responseCode = "200", description = "The decoded text",
+            content = @Content(schema = @Schema(implementation = DecodeResponse.class)))
+    public DecodeResponse decodeSound(@ModelAttribute DecodeSoundRequest request) throws IOException {
+        if (request.source() == null || request.source().isEmpty()) {
+            throw new MorseException("source audio file is required", HttpStatus.BAD_REQUEST);
+        }
+
+        int targetFreqHz = request.targetFreqHz() == null
+                ? DEFAULT_TARGET_FREQUENCY_HZ
+                : request.targetFreqHz();
+        if (targetFreqHz < 1 || targetFreqHz > MAX_TARGET_FREQUENCY_HZ) {
+            throw new MorseException("targetFreqHz must be between 1 and "
+                    + MAX_TARGET_FREQUENCY_HZ + " Hz", HttpStatus.BAD_REQUEST);
+        }
+
+        Path uploadedFile = Files.createTempFile("morse-upload-", ".audio");
+        try {
+            request.source().transferTo(uploadedFile);
+            DecodeResult result = morseAudioDecoderService.decodeAudio(uploadedFile.toFile(), targetFreqHz);
+            return new DecodeResponse(result.text(), result.skippedTokens());
+        } finally {
+            Files.deleteIfExists(uploadedFile);
+        }
     }
 }

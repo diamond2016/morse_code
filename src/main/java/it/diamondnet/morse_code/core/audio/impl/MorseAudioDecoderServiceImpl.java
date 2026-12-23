@@ -1,6 +1,6 @@
 package it.diamondnet.morse_code.core.audio.impl;
 
-import it.diamondnet.morse_code.core.DecodeResult;
+import it.diamondnet.morse_code.web.dto.DecodeResult;
 import it.diamondnet.morse_code.core.audio.MorseAudioPreprocessor;
 import it.diamondnet.morse_code.core.audio.MorseEnvelopeDetector;
 import it.diamondnet.morse_code.core.exception.MorseException;

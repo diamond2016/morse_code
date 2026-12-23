@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 
 import decodeImg from '@/assets/decode.png'
-import { decodeMorse } from '@/services/morseApi'
+import { decodeAudio, decodeMorse, type DecodeResponse } from '@/services/morseApi'
 import { validateDecodeMorse } from '@/utils/morseValidation'
 import type { StatusMessage } from '@/types'
 
@@ -14,6 +14,10 @@ const input = ref('')
 const decodedText = ref('')
 const skippedTokens = ref<string[]>([])
 const isDecoding = ref(false)
+const audioFile = ref<File | null>(null)
+const targetFreqHz = ref(600)
+const isAudioDecoding = ref(false)
+const isBusy = computed(() => isDecoding.value || isAudioDecoding.value)
 
 const validation = computed(() => validateDecodeMorse(input.value))
 const validationMessage = computed(() => {
@@ -36,6 +40,21 @@ function sendStatus(message: string, severity: StatusMessage['severity']): void 
   emit('status', { message, severity })
 }
 
+function displayDecodeResponse(response: DecodeResponse): void {
+  decodedText.value = response.text
+  skippedTokens.value = response.skippedTokens
+  if (response.skippedTokens.length > 0) {
+    sendStatus(`Decoded with skipped Morse tokens: ${response.skippedTokens.join(', ')}`, 'warning')
+  } else {
+    sendStatus('Morse code decoded successfully.', 'success')
+  }
+}
+
+function handleAudioFileChange(event: Event): void {
+  const target = event.target as HTMLInputElement
+  audioFile.value = target.files?.[0] ?? null
+}
+
 async function handleDecode(): Promise<void> {
   if (input.value.trim() === '') {
     sendStatus('Enter Morse code before decoding.', 'error')
@@ -52,17 +71,35 @@ async function handleDecode(): Promise<void> {
   skippedTokens.value = []
   try {
     const response = await decodeMorse(input.value)
-    decodedText.value = response.text
-    skippedTokens.value = response.skippedTokens
-    if (response.skippedTokens.length > 0) {
-      sendStatus(`Decoded with skipped Morse tokens: ${response.skippedTokens.join(', ')}`, 'warning')
-    } else {
-      sendStatus('Morse code decoded successfully.', 'success')
-    }
+    displayDecodeResponse(response)
   } catch (error: unknown) {
     sendStatus(error instanceof Error ? error.message : 'Decoding failed. Please try again.', 'error')
   } finally {
     isDecoding.value = false
+  }
+}
+
+async function handleAudioDecode(): Promise<void> {
+  if (!audioFile.value) {
+    sendStatus('Choose an audio file before decoding.', 'error')
+    return
+  }
+
+  if (!Number.isInteger(targetFreqHz.value) || targetFreqHz.value < 1 || targetFreqHz.value > 3950) {
+    sendStatus('Target frequency must be an integer between 1 and 3950 Hz.', 'error')
+    return
+  }
+
+  isAudioDecoding.value = true
+  decodedText.value = ''
+  skippedTokens.value = []
+  try {
+    const response = await decodeAudio(audioFile.value, targetFreqHz.value)
+    displayDecodeResponse(response)
+  } catch (error: unknown) {
+    sendStatus(error instanceof Error ? error.message : 'Audio decoding failed. Please try again.', 'error')
+  } finally {
+    isAudioDecoding.value = false
   }
 }
 </script>
@@ -75,7 +112,42 @@ async function handleDecode(): Promise<void> {
         <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Decode</h2>
       </div>
 
-      <form class="mb-4" @submit.prevent="handleDecode">
+      <form id="audio-decode-form" class="mb-5 pb-5 border-b border-gray-100 dark:border-gray-800" @submit.prevent="handleAudioDecode">
+        <label for="decode-audio-input" class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">Audio File</label>
+        <input
+          id="decode-audio-input"
+          type="file"
+          accept="audio/*,.wav,.mp3,.ogg"
+          aria-label="Audio file to decode"
+          :disabled="isBusy"
+          class="w-full p-3 border border-gray-300 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 text-sm"
+          @change="handleAudioFileChange"
+        />
+        <div class="flex flex-wrap items-end gap-4 mt-4">
+          <div>
+            <label for="decode-audio-frequency" class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">Tone Frequency (Hz)</label>
+            <input
+              id="decode-audio-frequency"
+              v-model.number="targetFreqHz"
+              type="number"
+              min="1"
+              max="3950"
+              step="1"
+              :disabled="isBusy"
+              class="w-36 p-2.5 border border-gray-300 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100"
+            />
+          </div>
+          <button
+            type="submit"
+            :disabled="isBusy"
+            class="px-5 py-2.5 bg-green-600 hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium rounded-lg shadow-xs transition-colors cursor-pointer"
+          >
+            {{ isAudioDecoding ? 'Decoding audio…' : 'Decode Audio' }}
+          </button>
+        </div>
+      </form>
+
+      <form id="morse-decode-form" class="mb-4" @submit.prevent="handleDecode">
         <label for="decode-input" class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">Morse Input</label>
         <textarea
           id="decode-input"
@@ -86,7 +158,7 @@ async function handleDecode(): Promise<void> {
           placeholder="Enter Morse code (.- .. -.-.)..."
           class="w-full p-3 border border-gray-300 dark:border-gray-700 rounded-lg resize-none min-h-[110px] focus:ring-2 focus:ring-green-500 focus:outline-hidden bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 font-mono text-sm"
           rows="3"
-          :disabled="isDecoding"
+          :disabled="isBusy"
         />
         <p id="decode-validation" class="mt-2 text-sm text-red-600 dark:text-red-400" aria-live="polite">
           {{ validationMessage }}
@@ -95,7 +167,7 @@ async function handleDecode(): Promise<void> {
         <div class="flex items-center justify-between gap-4 mt-4">
           <button
             type="submit"
-            :disabled="isDecoding"
+            :disabled="isBusy"
             class="btn-decode px-5 py-2.5 bg-green-600 hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium rounded-lg shadow-xs transition-colors flex items-center gap-2 cursor-pointer"
           >
             <span>{{ isDecoding ? 'Decoding…' : 'Decode' }}</span>
