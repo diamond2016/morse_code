@@ -1,5 +1,6 @@
 package it.diamondnet.morse_code.core.exception;
 
+import lombok.Getter;
 import org.springframework.http.HttpStatus;
 
 /**
@@ -8,8 +9,14 @@ import org.springframework.http.HttpStatus;
  * <p>Lived in the core package so the web layer can catch it without introducing a
  * reverse (web -&gt; core) dependency.</p>
  */
+@Getter
 public class MorseException extends RuntimeException {
 
+    /**
+     * -- GETTER --
+     *
+     * @return the HTTP status associated with this error
+     */
     private final HttpStatus status;
 
     /**
@@ -21,10 +28,4 @@ public class MorseException extends RuntimeException {
         this.status = status;
     }
 
-    /**
-     * @return the HTTP status associated with this error
-     */
-    public HttpStatus getStatus() {
-        return status;
-    }
 }

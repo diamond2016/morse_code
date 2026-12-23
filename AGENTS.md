@@ -69,6 +69,16 @@ Use the following rules when completing the template:
 - For overrides, write documentation only when adding behavior or clarifying an inherited contract; otherwise use `{@inheritDoc}`.
 - For simple getters, setters, constructors, and private methods, a Javadoc comment is optional when the name and signature fully express the behavior.
 
+## Logging
+
+- Prefer Lombok's `@Slf4j` annotation over hand-written logger fields. It generates a
+  `private static final Logger log` field, removing boilerplate and keeping logger naming
+  consistent across the codebase.
+- Access the generated logger as `log`; never declare your own `Logger` field or call
+  `LoggerFactory.getLogger(...)` directly.
+- Use the appropriate SLF4J level (`trace`, `debug`, `info`, `warn`, `error`) with parameterized
+  messages, and never log stack traces with `e.printStackTrace()`.
+
 ## Conventional Commits
 
 Format:
