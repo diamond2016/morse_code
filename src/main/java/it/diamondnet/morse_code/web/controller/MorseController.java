@@ -26,6 +26,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -38,6 +39,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * REST endpoints exposing the Morse encoder/decoder.
  */
+@Slf4j
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/api")
@@ -162,6 +164,7 @@ public class MorseController {
         try {
             request.source().transferTo(uploadedFile);
             DecodeResult result = morseAudioDecoderService.decodeAudio(uploadedFile.toFile(), targetFreqHz);
+            log.info("Decoded text: {}, skipped tokens: {}", result.text(), result.skippedTokens());
             return new DecodeResponse(result.text(), result.skippedTokens());
         } finally {
             Files.deleteIfExists(uploadedFile);

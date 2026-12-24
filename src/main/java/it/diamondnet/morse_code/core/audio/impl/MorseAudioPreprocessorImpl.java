@@ -104,7 +104,7 @@ public class MorseAudioPreprocessorImpl implements MorseAudioPreprocessor {
      */
     private static String buildFilterChain(int targetFreqHz) {
         return String.format(
-                "bandpass=f=%d:w=%d,bandpass=f=%d:w=%d,"
+                "bandpass=f=%d:width_type=h:w=%d,bandpass=f=%d:width_type=h:w=%d,"
                         + "compand=attacks=0:decays=0.01:points=-80/-90\\|-30.1/-90\\|-30/-10\\|0/0",
                 targetFreqHz, BANDPASS_WIDTH_HZ, targetFreqHz, BANDPASS_WIDTH_HZ);
     }

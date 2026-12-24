@@ -82,7 +82,7 @@ public class MorseAudioDecoderServiceImpl implements MorseAudioDecoderService {
             List<Integer> envelope = detector.analyze(wav);
             String morse = segment(envelope);
 
-            log.debug("Segmented envelope into morse \"{}\" from {}", morse, source.getName());
+            log.info("Segmented envelope into morse \"{}\" from {}", morse, source.getName());
             return morseService.decode(morse);
         } catch (IOException ex) {
             throw new MorseException("Morse audio decoding failed: " + ex.getMessage(),
