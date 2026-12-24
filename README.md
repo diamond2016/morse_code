@@ -8,14 +8,17 @@ frontend provides a responsive, accessible web UI for all three operations.
 The backend is a port of an original Python project and follows the ITU Morse
 timing rules.
 
-**Status:** v1.1.0 — the current release, containing the synchronized
-audio-highlighting feature described below. See
+**Status:** v1.2.0 — the current release, adding audio decode plus the
+synchronized audio-highlighting feature described below. See
+[What's new in v1.2.0](#whats-new-in-v120) and
 [What's new in v1.1.0](#whats-new-in-v110).
 
 ## Features
 
 - **Text → Morse** — encode text to Morse code.
 - **Morse → Text** — decode Morse code, reporting any tokens it cannot map.
+- **Morse from audio** — decode Morse code from an uploaded audio file
+  (`POST /api/decode-sound`), with an optional target tone frequency.
 - **Text → Audio** — encode text to a raw MP3 stream using the standard Morse
   timing (dot, dash, and the symbol / letter / word pauses).
 - **Timed timeline** — encode text to a JSON playback timeline
@@ -37,6 +40,17 @@ audio-highlighting feature described below. See
 | Documentation | Springdoc OpenAPI / Swagger UI |
 | Build | Maven (Checkstyle, Lombok, JaCoCo) |
 | Frontend | Vue 3 + TypeScript + Tailwind CSS 4 (see [Frontend](#frontend)) |
+
+## What's new in v1.2.0
+
+- **Audio decode** — new `POST /api/decode-sound` endpoint (`MorseAudioDecoderService`)
+  decodes Morse code from an uploaded audio file. It accepts a multipart `source` field and
+  an optional `targetFreqHz` (default `600` Hz, accepted range `1–3950` Hz), returns
+  `{"text": "...", "skippedTokens": [...]}`, and deletes the staged temporary file
+  afterwards (including on failure).
+- **Morse audio preprocessing** — `MorseAudioPreprocessorImpl` now runs its filter in
+  Hertz, improving tone detection for decoded audio.
+- **Release** — tagged and published as `v1.2.0` on GitHub.
 
 ## What's new in v1.1.0
 
@@ -62,6 +76,7 @@ MP3 byte stream).
 | POST | `/api/decode` | Decode Morse code into text. |
 | POST | `/api/encode-sound` | Encode text into a raw MP3 byte stream (`Content-Type: audio/mpeg`). |
 | POST | `/api/encode-sync` | Encode text into a timed playback timeline (JSON) for synchronized highlighting. |
+| POST | `/api/decode-sound` | Decode Morse code from an uploaded audio file (multipart), with an optional target tone frequency. |
 
 ### Dictionary
 
@@ -124,6 +139,20 @@ of the following tone. Intervals are contiguous and `durationMs` is the last eve
 `endMs`. The time unit is fixed at 100 ms. Timings use nominal clip durations
 (`unitMs × units`); decoded PCM was calibrated against this and measured within
 0.05 ms per clip, so drift stays well under the ±50 ms tolerance.
+
+### Decode from audio
+
+```bash
+curl -s -X POST http://localhost:8080/api/decode-sound \
+  -F "source=@test.mp3"
+# {"text":"HELLO","skippedTokens":[]}
+```
+
+Uploads an audio file (`multipart/form-data`, field `source`) and decodes the Morse
+code it contains. `targetFreqHz` is optional and defaults to `600` Hz; values outside
+`1–3950` Hz are rejected with `400 Bad Request`. The staged temporary file is deleted
+after decoding, including when decoding fails. Input with no decodable Morse is rejected
+with `400 Bad Request`.
 
 ### Errors
 
